@@ -1,0 +1,104 @@
+# ==============================================================
+# fusion.yaml — Fusion Layer configuration
+# ==============================================================
+
+fusion:
+  mode: "rule_based"      # "rule_based" | "meta_classifier"
+
+# Rule-Based Weighted Fusion (Mode A)
+rule_based:
+  weights:
+    phishing_score: 0.45
+    cyber_context_score: 0.20
+    attack_risk_weight: 0.20
+    legit_context_weight: -0.15    # negative = reduces score
+    url_score: 0.10
+    sender_score: 0.05
+    blacklist_score: 0.05
+
+  # Optional fields: if not present, use these defaults
+  optional_defaults:
+    url_score: 0.0
+    sender_score: 0.0
+    blacklist_score: 0.0
+    rule_score: 0.0
+    blacklist_hit: 0
+
+# Meta-Classifier Fusion (Mode B)
+meta_classifier:
+  algorithm: "logistic_regression"   # "logistic_regression" | "xgboost" | "random_forest"
+  fallback_algorithm: "random_forest"
+  calibrate_probabilities: true
+
+  # Input features for the meta-classifier
+  feature_columns:
+    - binary_phishing_score
+    - binary_legitimate_score
+    - binary_confidence
+    - cyber_urgency
+    - cyber_fear
+    - cyber_authority_pressure
+    - cyber_trust_building
+    - cyber_generic_greeting
+    - cyber_call_to_action
+    - cyber_confidentiality_pressure
+    - cyber_credential_theft
+    - cyber_bec
+    - cyber_brand_impersonation
+    - cyber_sender_spoofing
+    - cyber_email_security_language
+    - cyber_active_label_count
+    - intent_label_encoded
+    - intent_confidence
+    - attack_risk_weight
+    - legit_context_weight
+    - optional_url_score
+    - optional_sender_score
+    - optional_rule_score
+    - optional_blacklist_hit
+
+  # Optional columns — if missing, filled with default values
+  optional_feature_defaults:
+    optional_url_score: 0.0
+    optional_sender_score: 0.0
+    optional_rule_score: 0.0
+    optional_blacklist_hit: 0
+
+  target_column: "final_label"
+
+  logistic_regression:
+    C: 1.0
+    max_iter: 1000
+    class_weight: "balanced"
+    solver: "lbfgs"
+
+  xgboost:
+    n_estimators: 300
+    max_depth: 5
+    learning_rate: 0.05
+    use_label_encoder: false
+    eval_metric: "logloss"
+
+  random_forest:
+    n_estimators: 200
+    max_depth: 10
+    class_weight: "balanced"
+    random_state: 42
+
+# Verdict thresholds
+thresholds:
+  legitimate_max: 0.39      # 0.00 – 0.39 = legitimate
+  suspicious_max: 0.69      # 0.40 – 0.69 = suspicious
+  phishing_min: 0.70        # 0.70 – 1.00 = phishing
+
+# Explanation thresholds (deterministic rule-based)
+explanation_thresholds:
+  high_phishing_score: 0.70
+  high_cyber_label: 0.70
+  high_attack_risk: 0.70
+  high_legit_weight: 0.65
+  cyber_active_label_count_warning: 3
+
+paths:
+  fusion_model_dir: "artifacts/fusion"
+  fusion_train_data: "data/fusion/fusion_train.csv"

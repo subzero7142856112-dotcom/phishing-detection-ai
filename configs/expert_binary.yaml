@@ -1,0 +1,143 @@
+# ==============================================================
+# expert_binary.yaml — Binary Phishing Risk Expert config
+# ==============================================================
+
+expert:
+  name: "binary_phishing_risk"
+  task_type: "binary"
+  description: "Binary classifier: phishing vs legitimate"
+
+# Paths (relative to project root)
+paths:
+  raw_data: "data/raw/binary_ULTIMATE.csv"
+  processed_data: "data/processed/binary"
+  rejected_data: "data/rejected/binary"
+  splits_dir: "data/splits/binary"
+  reports_dir: "data/reports/binary"
+  checkpoint_dir: "artifacts/checkpoints/binary_phishing_risk"
+  output_model_dir: "artifacts/expert_models/binary_phishing_risk"
+
+# Dataset schema — column resolution
+dataset_schema:
+  # Required fields
+  required:
+    text_field: null          # auto-detect from body candidates
+    label_field: null         # auto-detect from label candidates
+
+  # Optional fields (missing = empty string in template)
+  optional:
+    subject_field: null
+    sender_field: null
+    sender_domain_field: null
+    receiver_field: null
+    receiver_domain_field: null
+    urls_field: null
+    attachment_field: null
+    date_field: null
+    id_field: null
+
+  # Manual overrides — set these if auto-detect picks wrong column
+  # Example: text_field_override: "email_body"
+  text_field_override: null
+  label_field_override: null
+
+# Label normalization
+labels:
+  positive_class: "phishing"
+  negative_class: "legitimate"
+  positive_id: 1
+  negative_id: 0
+
+  # Map raw dataset label values → normalized
+  label_map:
+    phishing: "phishing"
+    phish: "phishing"
+    malicious: "phishing"
+    scam: "phishing"
+    fraud: "phishing"
+    "phishing email": "phishing"
+    "spam phishing": "phishing"
+    "1": "phishing"
+    "true": "phishing"
+    safe: "legitimate"
+    legitimate: "legitimate"
+    legit: "legitimate"
+    benign: "legitimate"
+    ham: "legitimate"
+    "safe email": "legitimate"
+    "not phishing": "legitimate"
+    "0": "legitimate"
+    "false": "legitimate"
+
+  # How to treat spam that is not clearly phishing
+  # Options: ignore | legitimate | phishing
+  spam_treatment: "ignore"
+
+  # Drop rows whose label cannot be resolved
+  drop_unmapped: true
+
+# Text template
+text_template:
+  use_template: true
+  fields_order:
+    - subject
+    - sender
+    - sender_domain
+    - receiver
+    - body
+    - urls
+    - attachment
+
+# Cleaning
+cleaning:
+  remove_html: true
+  normalize_whitespace: true
+  remove_control_chars: true
+  normalize_unicode: true
+  fix_hyphenation: false
+  normalize_urls: false       # Replace URLs with <URL> token
+  normalize_emails: false     # Replace emails with <EMAIL> token
+  normalize_ips: false
+  normalize_hashes: false
+  remove_duplicates: true
+  min_text_length: 20
+  max_text_length: null       # null = no limit before truncation
+  language_filter: false
+  language_whitelist: ["en"]
+
+# Dataset splitting
+splitting:
+  test_size: 0.05
+  val_size: 0.05
+  stratify: true
+  random_state: 42
+
+# Training
+training:
+  model_local_path: "R:\\modernbert_project\\models\\modernbert-base"
+  model_fallback_hub_id: "answerdotai/ModernBERT-base"
+  max_length: 1024
+  train_batch_size: 2
+  eval_batch_size: 4
+  gradient_accumulation_steps: 8
+  learning_rate: 2.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  num_epochs: 3
+  fp16: true
+  bf16: false
+  seed: 42
+  eval_strategy: "epoch"
+  save_strategy: "epoch"
+  save_total_limit: 3
+  logging_steps: 100
+  load_best_model_at_end: true
+  metric_for_best_model: "f1"
+  greater_is_better: true
+  early_stopping_patience: 3
+  dataloader_num_workers: 0
+  report_to: "none"           # none | tensorboard | wandb
+
+# Inference thresholds
+thresholds:
+  phishing: 0.5               # logit threshold for binary

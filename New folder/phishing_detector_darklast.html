@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phishing Attack Detection System</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg0:#0A0E1A;--bg1:#111827;--bg2:#1A2235;--bg3:#222D42;
+  --border:#2A3650;--border2:#3A4860;
+  --text1:#E8EDF7;--text2:#8A9BBF;--text3:#5A6A8A;
+  --blue:#4A90D9;--blue2:#2A6CB8;--blue-bg:#0D1E35;
+  --red:#E05555;--red-bg:#1F0D0D;--red-border:#4A1515;
+  --amber:#D4913A;--amber-bg:#1E1208;
+  --green:#4BA875;--green-bg:#0B1F12;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg0);color:var(--text1);min-height:100vh}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+@keyframes gaugeReveal{from{stroke-dashoffset:204}to{stroke-dashoffset:var(--target-offset,204)}}
+@keyframes countUp{from{opacity:0;transform:scale(0.7)}to{opacity:1;transform:scale(1)}}
+
+/* Grid background */
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(74,144,217,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(74,144,217,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+body>*{position:relative;z-index:1}
+
+/* Glowing nav */
+.nav{box-shadow:0 1px 20px rgba(0,0,0,0.3)}
+.nav-logo-icon{transition:box-shadow 0.3s}
+.nav-logo-icon:hover{box-shadow:0 0 12px rgba(42,108,184,0.6)}
+
+/* Card hover */
+.card{transition:border-color 0.2s}
+.hero .card:hover{border-color:var(--border2)}
+
+/* Analyze button pulse on hover */
+.analyze-btn{position:relative;overflow:hidden;transition:all 0.2s}
+.analyze-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.1),transparent);transform:translateX(-100%);transition:transform 0.5s}
+.analyze-btn:hover::after{transform:translateX(100%)}
+
+/* Status dot pulse */
+.sdot{animation:pulse 2s ease-in-out infinite}
+
+/* Verdict badge animation */
+.verdict-badge{transition:all 0.4s ease;animation:fadeIn 0.4s ease}
+
+/* Gauge arc animation */
+#gauge-arc{transition:stroke-dashoffset 0.8s cubic-bezier(0.4,0,0.2,1),stroke 0.4s ease}
+.gauge-score{transition:color 0.4s ease}
+
+/* Evidence items animation */
+#evidence-list>div{animation:fadeIn 0.3s ease both}
+#evidence-list>div:nth-child(1){animation-delay:0.1s}
+#evidence-list>div:nth-child(2){animation-delay:0.2s}
+#evidence-list>div:nth-child(3){animation-delay:0.3s}
+#evidence-list>div:nth-child(4){animation-delay:0.4s}
+
+/* Expert bars animation */
+.bar-fill{transition:width 0.8s cubic-bezier(0.4,0,0.2,1)}
+
+/* Stats cards */
+.stat-card{transition:transform 0.2s,border-color 0.2s}
+.stat-card:hover{transform:translateY(-2px);border-color:var(--border2)}
+
+/* Layer cards */
+.layer-card{transition:transform 0.2s,border-color 0.2s,box-shadow 0.2s}
+.layer-card:hover{transform:translateY(-3px);border-color:var(--blue);box-shadow:0 4px 20px rgba(74,144,217,0.1)}
+
+/* Result panel entrance */
+#result-panel .card{animation:slideIn 0.4s ease}
+
+/* Gmail items */
+.gmail-msg-item{transition:all 0.15s}
+.gmail-scan-btn{transition:opacity 0.15s,transform 0.15s}
+.gmail-scan-btn:hover{opacity:0.85;transform:scale(1.05)}
+
+/* Drop zone */
+.drop-zone{transition:all 0.2s}
+
+/* Modal entrance */
+.modal-box{animation:fadeIn 0.25s ease}
+
+/* Sandbox button */
+.sandbox-btn{transition:all 0.2s}
+.sandbox-btn:hover{transform:translateY(-1px);box-shadow:0 4px 15px rgba(212,145,58,0.2)}
+
+/* Recent table rows */
+#recent-tbody tr{animation:fadeIn 0.3s ease}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg0)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--blue2)}
+
+/* NAV */
+.nav{background:var(--bg1);border-bottom:0.5px solid var(--border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100}
+.nav-logo{display:flex;align-items:center;gap:10px}
+.nav-logo-icon{width:32px;height:32px;background:var(--blue2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#B5D4F4}
+.nav-links{display:flex;list-style:none}
+.nav-links a{padding:0 1.2rem;font-size:13px;color:var(--text2);text-decoration:none;height:56px;display:flex;align-items:center;border-bottom:2px solid transparent;cursor:pointer}
+.nav-links a.active{color:var(--blue);border-bottom:2px solid var(--blue)}
+.nav-links a:hover{color:var(--text1)}
+.nav-avatar{width:32px;height:32px;border-radius:50%;background:var(--blue2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#B5D4F4}
+
+/* LAYOUT */
+.page{max-width:1300px;margin:0 auto;padding:2rem}
+.hero{display:grid;grid-template-columns:1fr 360px;gap:2rem;margin-bottom:2rem}
+.card{background:var(--bg1);border:0.5px solid var(--border);border-radius:12px;padding:1.25rem}
+
+/* INPUT */
+.input-grid{display:grid;grid-template-columns:1fr 190px;gap:12px}
+.tabs{display:flex;border-bottom:0.5px solid var(--border);margin-bottom:10px}
+.tab{padding:8px 14px;font-size:13px;cursor:pointer;border-bottom:2px solid transparent;color:var(--text2);display:flex;align-items:center;gap:6px}
+.tab.active{color:var(--blue);border-bottom:2px solid var(--blue)}
+textarea{width:100%;background:var(--bg2);border:0.5px solid var(--border);border-radius:6px;padding:10px;font-size:12px;color:var(--text1);font-family:inherit;resize:vertical;min-height:210px;line-height:1.6}
+textarea:focus{outline:none;border-color:var(--blue)}
+.parsed-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;min-height:22px}
+.parsed-tag{background:var(--bg3);border-radius:4px;padding:3px 8px;font-size:11px;color:var(--text2)}
+
+/* UPLOAD */
+.upload-side{display:flex;flex-direction:column;gap:8px}
+.drop-zone{border:2px dashed var(--border2);border-radius:10px;padding:1rem 0.5rem;text-align:center;cursor:pointer;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:all 0.2s;min-height:130px}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--blue);background:var(--blue-bg)}
+.file-info-side{background:var(--bg2);border-radius:6px;padding:8px;font-size:11px;border:0.5px solid var(--border);display:none}
+
+/* BUTTONS */
+.status-bar{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:0.5px solid var(--border)}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0}
+.btn-row{display:flex;align-items:center;margin-top:10px;gap:8px}
+.analyze-btn{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;margin-left:auto}
+.analyze-btn:hover{background:#5AA0E9}
+.analyze-btn:disabled{opacity:0.6;cursor:not-allowed}
+.clear-btn{background:none;border:0.5px solid var(--border);border-radius:6px;padding:8px 12px;font-size:13px;cursor:pointer;color:var(--text2)}
+
+/* RESULT */
+.gauge-wrap{display:flex;flex-direction:column;align-items:center;margin-bottom:1rem}
+.gauge-score{font-size:34px;font-weight:600;margin-top:-8px}
+.gauge-label{font-size:11px;color:var(--text2);margin-top:4px}
+.verdict-badge{display:flex;align-items:center;gap:6px;padding:6px 16px;border-radius:6px;font-size:13px;font-weight:600;margin:0 auto 1rem;width:fit-content}
+.verdict-badge.phishing{background:var(--red-bg);color:var(--red);border:0.5px solid var(--red-border)}
+.verdict-badge.suspicious{background:var(--amber-bg);color:var(--amber);border:0.5px solid #3A2510}
+.verdict-badge.legitimate{background:var(--green-bg);color:var(--green);border:0.5px solid #1A3D25}
+.explanation{background:var(--bg2);border-radius:8px;padding:12px;margin-bottom:1rem;border:0.5px solid var(--border)}
+.ev-dot{width:6px;height:6px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.ev-r{background:var(--red)}.ev-a{background:var(--amber)}.ev-g{background:var(--green)}
+.rec-box{background:var(--blue-bg);border-radius:8px;padding:12px;font-size:12px;color:var(--text2);display:flex;gap:8px;border:0.5px solid #1A3550;margin-bottom:10px}
+
+/* SANDBOX */
+.sandbox-section{display:none;margin-top:10px}
+.sandbox-btn{width:100%;background:var(--amber-bg);border:1px solid #3A2510;border-radius:8px;padding:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:600;color:var(--amber);transition:all 0.2s}
+.sandbox-btn:hover{background:rgba(212,145,58,0.15)}
+
+/* AUTH BADGES */
+.auth-badges{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.auth-badge{padding:3px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.auth-pass{background:var(--green-bg);color:var(--green);border:0.5px solid #1A3D25}
+.auth-fail{background:var(--red-bg);color:var(--red);border:0.5px solid var(--red-border)}
+.auth-unknown{background:var(--bg3);color:var(--text3)}
+
+/* LAYERS */
+.layers{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:2rem}
+.layer-card{background:var(--bg1);border:0.5px solid var(--border);border-radius:10px;padding:12px 10px;text-align:center}
+.layer-dot{width:5px;height:5px;border-radius:50%;background:var(--green);display:inline-block}
+
+/* EMAIL DETAILS */
+.email-details{background:var(--bg1);border:0.5px solid var(--border);border-radius:12px;padding:1.25rem;margin-bottom:1.5rem;display:none}
+.email-details.show{display:block}
+.sender-card{background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:12px;display:flex;align-items:flex-start;gap:10px}
+.sender-avatar{width:36px;height:36px;border-radius:50%;background:var(--blue2);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#B5D4F4;flex-shrink:0}
+.link-row{background:var(--bg2);border:0.5px solid var(--border);border-radius:7px;padding:9px 11px;margin-bottom:6px}
+.link-row.hidden-url{border-color:var(--red-border);background:var(--red-bg)}
+.link-row.suspicious-url{border-color:#3A2510;background:var(--amber-bg)}
+.hidden-badge{background:var(--red-bg);color:var(--red);border:0.5px solid var(--red-border);padding:1px 6px;border-radius:3px;font-size:10px;font-weight:600}
+.plain-badge{background:var(--bg3);color:var(--text2);border:0.5px solid var(--border);padding:1px 6px;border-radius:3px;font-size:10px}
+.link-score-bar{height:3px;background:var(--bg3);border-radius:2px;margin-top:6px;overflow:hidden}
+.link-score-fill{height:100%;border-radius:2px}
+
+/* GMAIL SECTION */
+.gmail-section{background:var(--bg1);border:0.5px solid var(--border);border-radius:12px;padding:1.25rem;margin-bottom:2rem}
+.gmail-connect-btn{background:var(--blue);color:#fff;border:none;border-radius:7px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;transition:opacity 0.15s}
+.gmail-connect-btn:hover{opacity:0.85}
+.gmail-disconnect-btn{background:none;border:0.5px solid var(--border);color:var(--text2);border-radius:6px;padding:5px 10px;font-size:11px;cursor:pointer}
+.gmail-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600}
+.gmail-badge.connected{background:var(--green-bg);color:var(--green);border:0.5px solid #1A3D25}
+.gmail-badge.disconnected{background:var(--bg3);color:var(--text3);border:0.5px solid var(--border)}
+.gmail-search-wrap{display:flex;align-items:center;gap:6px;background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;padding:4px 8px;margin-bottom:10px;transition:border-color 0.15s}
+.gmail-search-wrap:focus-within{border-color:var(--blue)}
+.gmail-search-input{flex:1;background:none;border:none;outline:none;font-size:12px;color:var(--text1);font-family:inherit}
+.gmail-search-input::placeholder{color:var(--text3)}
+.gmail-search-btn{background:var(--blue);color:#fff;border:none;border-radius:5px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer;flex-shrink:0}
+.gmail-msg-list{display:flex;flex-direction:column;gap:5px;max-height:320px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border2) transparent}
+.gmail-msg-item{background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;padding:10px 12px;cursor:pointer;transition:border-color 0.15s;display:flex;align-items:center;gap:10px}
+.gmail-msg-item:hover{border-color:var(--blue)}
+.gmail-msg-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.gmail-msg-dot.unread{background:var(--blue)}
+.gmail-msg-dot.read{background:var(--border2)}
+.gmail-msg-info{flex:1;min-width:0}
+.gmail-msg-subject{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text1)}
+.gmail-msg-from{font-size:11px;color:var(--text2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gmail-msg-snippet{font-size:10px;color:var(--text3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gmail-msg-date{font-size:10px;color:var(--text3);flex-shrink:0}
+.gmail-scan-btn{background:var(--blue);color:#fff;border:none;border-radius:5px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.gmail-scan-btn:hover{opacity:0.85}
+.privacy-note{font-size:10px;color:var(--text3);margin-top:10px;padding-top:10px;border-top:0.5px solid var(--border)}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:2rem}
+.stat-card{background:var(--bg2);border-radius:8px;padding:1rem;border:0.5px solid var(--border)}
+
+/* TABLE */
+.recent-card{background:var(--bg1);border:0.5px solid var(--border);border-radius:12px;padding:1.25rem}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;font-weight:500;color:var(--text2);padding:0 0 10px;border-bottom:0.5px solid var(--border)}
+td{padding:10px 0;border-bottom:0.5px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:4px;font-size:11px;font-weight:600}
+.pp{background:var(--red-bg);color:var(--red)}
+.ps{background:var(--amber-bg);color:var(--amber)}
+.pl{background:var(--green-bg);color:var(--green)}
+.bar-track{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden;margin-top:4px}
+.bar-fill{height:100%;border-radius:2px}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.modal-box{background:var(--bg1);border:0.5px solid var(--border2);border-radius:14px;width:100%;max-width:680px;max-height:80vh;display:flex;flex-direction:column;overflow:hidden}
+.modal-header{padding:14px 18px;border-bottom:0.5px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-shrink:0}
+.modal-subject{font-size:15px;font-weight:600;color:var(--text1);line-height:1.4}
+.modal-from{font-size:12px;color:var(--text2);margin-top:3px}
+.modal-close{background:none;border:0.5px solid var(--border);color:var(--text2);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:16px;flex-shrink:0}
+.modal-close:hover{border-color:var(--red);color:var(--red)}
+.modal-body{padding:18px;overflow-y:auto;font-size:13px;line-height:1.8;color:var(--text2);white-space:pre-wrap;word-break:break-word;flex:1}
+.modal-footer{padding:10px 18px;border-top:0.5px solid var(--border);display:flex;justify-content:flex-end;flex-shrink:0}
+
+/* CONTACT */
+.contact-page{max-width:600px;margin:0 auto;padding:2rem}
+footer{text-align:center;padding:2rem 0 0;font-size:12px;color:var(--text3);border-top:0.5px solid var(--border);margin-top:2rem}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-logo">
+    <div class="nav-logo-icon"><i class="ti ti-shield-check"></i></div>
+    <div>
+      <div style="font-size:14px;font-weight:600">Phishing Attack Detection System</div>
+      <div style="font-size:11px;color:var(--text2)">AI-Powered Email Threat Analysis</div>
+    </div>
+  </div>
+  <ul class="nav-links">
+    <li><a class="active" onclick="showPage('home')">Home</a></li>
+    <li><a onclick="showPage('contact')">Contact</a></li>
+  </ul>
+  <div style="display:flex;align-items:center;gap:10px">
+    <div class="nav-avatar">MA</div>
+    <div>
+      <div style="font-size:13px;font-weight:600">Dr. Mohammad Al-hammouri</div>
+      <div style="font-size:11px;color:var(--text2)">Supervisor</div>
+    </div>
+  </div>
+</nav>
+
+<!-- EMAIL READER MODAL -->
+<div class="modal-overlay" id="email-modal" style="display:none" onclick="if(event.target===this)closeEmailModal()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div>
+        <div class="modal-subject" id="modal-subject">Email Content</div>
+        <div class="modal-from" id="modal-from"></div>
+      </div>
+      <button class="modal-close" onclick="closeEmailModal()">&#x2715;</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer">
+      <button onclick="closeEmailModal()" style="background:none;border:0.5px solid var(--border);color:var(--text2);border-radius:6px;padding:6px 14px;font-size:12px;cursor:pointer">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- HOME PAGE -->
+<div id="page-home">
+<div class="page">
+
+  <div class="hero">
+    <div>
+      <h1 style="font-size:26px;font-weight:600;line-height:1.3;margin-bottom:8px">AI-Powered Phishing Email Detection</h1>
+      <p style="font-size:14px;color:var(--text2);margin-bottom:1.5rem;line-height:1.6">Advanced machine learning models analyze email content, links, and patterns to identify phishing threats in real-time.</p>
+
+      <div class="card">
+        <div class="input-grid">
+          <div>
+            <div class="tabs">
+              <div class="tab active" onclick="switchTab('paste')"><i class="ti ti-clipboard-text"></i> Paste Email</div>
+              <div class="tab" onclick="switchTab('upload')"><i class="ti ti-upload"></i> Upload File</div>
+            </div>
+            <div id="tab-paste">
+              <div style="font-size:12px;color:var(--text2);margin-bottom:6px">Paste the full email — headers, subject, body, everything:</div>
+              <textarea id="inp-body" placeholder="Paste complete email here...&#10;&#10;Example:&#10;From: Security Alert &lt;security@account-verify.com&gt;&#10;Subject: Urgent: Verify your account&#10;&#10;Dear User..."></textarea>
+              <div class="parsed-tags" id="parsed-tags"></div>
+            </div>
+            <div id="tab-upload" style="display:none">
+              <div style="background:var(--bg2);border-radius:8px;padding:2rem;text-align:center;color:var(--text2);font-size:13px">Use the upload panel on the right &rarr;</div>
+            </div>
+          </div>
+          <div class="upload-side">
+            <div style="font-size:12px;color:var(--text2);font-weight:500">Upload File</div>
+            <div class="drop-zone" id="drop-zone"
+              ondragover="event.preventDefault();this.classList.add('drag-over')"
+              ondragleave="this.classList.remove('drag-over')"
+              ondrop="handleDrop(event)"
+              onclick="document.getElementById('file-input').click()">
+              <i class="ti ti-file-upload" style="font-size:32px;color:var(--text3);margin-bottom:8px"></i>
+              <div style="font-size:12px;font-weight:600;margin-bottom:4px">Drop here</div>
+              <div style="font-size:10px;color:var(--text2)">.eml &nbsp; .txt &nbsp; .msg</div>
+            </div>
+            <input type="file" id="file-input" accept=".eml,.txt,.msg" style="display:none" onchange="handleFileInput(event)">
+            <div class="file-info-side" id="file-info-side">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+                <i class="ti ti-file-text" style="color:var(--blue)"></i>
+                <span id="file-name-side" style="font-weight:600;font-size:11px;word-break:break-all"></span>
+              </div>
+              <div style="color:var(--text2);font-size:10px" id="file-size-side"></div>
+              <button onclick="clearFile()" style="margin-top:6px;background:none;border:0.5px solid var(--border);border-radius:4px;color:var(--text2);cursor:pointer;font-size:11px;padding:3px 8px;width:100%">Clear</button>
+            </div>
+          </div>
+        </div>
+        <div class="status-bar">
+          <div class="sdot"></div>
+          <div>
+            <div style="font-size:12px;font-weight:600">Detection engine ready</div>
+            <div style="font-size:11px;color:var(--text2)">All systems operational</div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="clear-btn" onclick="clearAll()"><i class="ti ti-trash"></i></button>
+          <button class="analyze-btn" id="analyze-btn" onclick="analyzeEmail()"><i class="ti ti-search"></i> Analyze Email</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="result-panel">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+          <span style="font-size:14px;font-weight:600">Analysis Result</span>
+          <span style="font-size:11px;color:var(--text2)" id="scan-time">Waiting for analysis...</span>
+        </div>
+        <div class="gauge-wrap">
+          <svg width="160" height="90" viewBox="0 0 160 90" fill="none">
+            <path d="M15 80 A65 65 0 0 1 145 80" stroke="#1A2235" stroke-width="12" stroke-linecap="round"/>
+            <path id="gauge-arc" d="M15 80 A65 65 0 0 1 145 80" stroke="#3A4860" stroke-width="12" stroke-linecap="round" stroke-dasharray="204" stroke-dashoffset="204"/>
+          </svg>
+          <div class="gauge-score" id="gauge-score" style="color:var(--text3)">--</div>
+          <div class="gauge-label">Phishing Risk Score</div>
+        </div>
+        <div class="verdict-badge legitimate" id="verdict-badge" style="background:var(--bg2);color:var(--text2);border-color:var(--border)">
+          <i class="ti ti-hourglass"></i><span id="verdict-text">Awaiting analysis</span>
+        </div>
+        <div class="explanation">
+          <div style="font-size:12px;font-weight:600;margin-bottom:8px">Explanation</div>
+          <div style="font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:8px" id="exp-text">Paste an email and click Analyze to see results.</div>
+          <div id="evidence-list"></div>
+        </div>
+        <div id="auth-badges-row" class="auth-badges" style="display:none"></div>
+        <div class="rec-box">
+          <i class="ti ti-shield" style="font-size:16px;color:var(--blue);flex-shrink:0;margin-top:1px"></i>
+          <span id="rec-text" style="font-size:12px"><strong style="color:var(--text1)">Recommendation:</strong> Paste an email to get a recommendation.</span>
+        </div>
+        <div class="sandbox-section" id="sandbox-section">
+          <button class="sandbox-btn" id="sandbox-btn" onclick="openSandbox()">
+            <i class="ti ti-flask" style="font-size:16px"></i> Open in Safe Sandbox
+          </button>
+          <div style="font-size:10px;color:var(--text3);text-align:center;margin-top:4px">Opens isolated from your system</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EMAIL DETAILS SECTION -->
+  <div class="email-details" id="email-details-section">
+    <div style="font-size:13px;font-weight:600;margin-bottom:12px">&#128232; Email Analysis Details</div>
+    <div class="sender-card">
+      <div class="sender-avatar" id="detail-avatar">?</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:600" id="detail-name">-</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:2px;word-break:break-all" id="detail-email">-</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:4px;font-style:italic" id="detail-subject">-</div>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:600;color:var(--text1);margin-bottom:8px;display:flex;align-items:center;gap:6px">
+        &#128279; Extracted Links
+        <span style="background:var(--bg3);border-radius:10px;padding:1px 7px;font-size:10px;color:var(--text2);font-weight:400" id="detail-links-count">0</span>
+      </div>
+      <div id="detail-links-list"></div>
+    </div>
+  </div>
+
+  <!-- GMAIL SECTION -->
+  <div class="gmail-section">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+      <div style="font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px">
+        &#128231; Gmail Deep Scan
+        <span class="gmail-badge disconnected" id="gmail-status-badge">Not Connected</span>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="gmail-connect-btn" id="gmail-connect-btn" onclick="gmailConnect()">&#128279; Connect Gmail</button>
+        <button class="gmail-disconnect-btn" id="gmail-disconnect-btn" style="display:none" onclick="gmailDisconnect()">Disconnect</button>
+      </div>
+    </div>
+    <div id="gmail-not-connected" style="text-align:center;padding:20px;color:var(--text2);font-size:13px">
+      <div style="font-size:32px;margin-bottom:8px">&#128274;</div>
+      <div style="font-weight:600;margin-bottom:6px;color:var(--text1)">Connect Gmail for Deep Scan</div>
+      <div style="font-size:12px;line-height:1.6">Extract SPF/DKIM/DMARC headers and hidden URLs for higher accuracy.</div>
+    </div>
+    <div id="gmail-connected-panel" style="display:none">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <span style="font-size:12px;color:var(--text2)" id="gmail-user-email">Connected</span>
+        <button onclick="loadGmailMessages()" style="background:none;border:0.5px solid var(--border);color:var(--text2);border-radius:5px;padding:4px 10px;font-size:11px;cursor:pointer">&#8635; Refresh</button>
+      </div>
+      <div class="gmail-search-wrap">
+        <i class="ti ti-search" style="color:var(--text3);font-size:14px;flex-shrink:0"></i>
+        <input type="text" id="gmail-search-input" class="gmail-search-input" placeholder="Search: from:steam, subject:verify, is:unread..." onkeydown="if(event.key==='Enter')searchGmailMessages()"/>
+        <button class="gmail-search-btn" onclick="searchGmailMessages()">Search</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <span id="gmail-msg-count" style="font-size:11px;color:var(--text3)"></span>
+        <button id="gmail-load-more" onclick="loadMoreMessages()" style="display:none;background:none;border:0.5px solid var(--border);color:var(--blue);border-radius:5px;padding:3px 10px;font-size:11px;cursor:pointer">Load more</button>
+      </div>
+      <div id="gmail-msg-list" class="gmail-msg-list"></div>
+    </div>
+    <div class="privacy-note">&#128274; Read-only access. Emails analyzed locally and never stored permanently.</div>
+  </div>
+
+  <!-- LAYERS -->
+  <div class="layers">
+    <div class="layer-card"><div style="font-size:22px;color:var(--blue);margin-bottom:6px"><i class="ti ti-world"></i></div><div style="font-size:11px;font-weight:600;margin-bottom:4px">URL Intelligence</div><div style="font-size:10px;color:var(--text2);margin-bottom:6px;line-height:1.4">Analyzes links using real-time reputation and pattern analysis.</div><div style="font-size:10px;color:var(--green);display:flex;align-items:center;justify-content:center;gap:3px"><span class="layer-dot"></span> Active</div></div>
+    <div class="layer-card"><div style="font-size:22px;color:var(--blue);margin-bottom:6px"><i class="ti ti-user-check"></i></div><div style="font-size:11px;font-weight:600;margin-bottom:4px">Sender Analysis</div><div style="font-size:10px;color:var(--text2);margin-bottom:6px;line-height:1.4">Validates sender identity and domain reputation.</div><div style="font-size:10px;color:var(--green);display:flex;align-items:center;justify-content:center;gap:3px"><span class="layer-dot"></span> Active</div></div>
+    <div class="layer-card"><div style="font-size:22px;color:var(--blue);margin-bottom:6px"><i class="ti ti-shield-off"></i></div><div style="font-size:11px;font-weight:600;margin-bottom:4px">Blacklist / Reputation</div><div style="font-size:10px;color:var(--text2);margin-bottom:6px;line-height:1.4">Checks against 175k+ threat intelligence sources.</div><div style="font-size:10px;color:var(--green);display:flex;align-items:center;justify-content:center;gap:3px"><span class="layer-dot"></span> Active</div></div>
+    <div class="layer-card"><div style="font-size:22px;color:var(--blue);margin-bottom:6px"><i class="ti ti-bell"></i></div><div style="font-size:11px;font-weight:600;margin-bottom:4px">Rule Signals</div><div style="font-size:10px;color:var(--text2);margin-bottom:6px;line-height:1.4">Applies behavioral rules and heuristic signals.</div><div style="font-size:10px;color:var(--green);display:flex;align-items:center;justify-content:center;gap:3px"><span class="layer-dot"></span> Active</div></div>
+    <div class="layer-card"><div style="font-size:22px;color:var(--blue);margin-bottom:6px"><i class="ti ti-brain"></i></div><div style="font-size:11px;font-weight:600;margin-bottom:4px">Explainable AI</div><div style="font-size:10px;color:var(--text2);margin-bottom:6px;line-height:1.4">Provides AI-driven explanations for full transparency.</div><div style="font-size:10px;color:var(--green);display:flex;align-items:center;justify-content:center;gap:3px"><span class="layer-dot"></span> Active</div></div>
+  </div>
+
+  <!-- STATS + TABLE -->
+  <div style="display:grid;grid-template-columns:1fr 380px;gap:1.5rem">
+    <div>
+      <div class="stats">
+        <div class="stat-card"><div style="font-size:26px;font-weight:600;margin-bottom:2px" id="stat-total">0</div><div style="font-size:12px;color:var(--text2)">Total Scanned</div></div>
+        <div class="stat-card"><div style="font-size:26px;font-weight:600;margin-bottom:2px;color:var(--red)" id="stat-threats">0</div><div style="font-size:12px;color:var(--text2)">Threats</div></div>
+        <div class="stat-card"><div style="font-size:26px;font-weight:600;margin-bottom:2px;color:var(--green)" id="stat-safe">0</div><div style="font-size:12px;color:var(--text2)">Safe</div></div>
+        <div class="stat-card"><div style="font-size:26px;font-weight:600;margin-bottom:2px" id="stat-acc">--%</div><div style="font-size:12px;color:var(--text2)">Session Accuracy</div></div>
+      </div>
+      <div class="recent-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+          <span style="font-size:14px;font-weight:600">Recent Scans</span>
+        </div>
+        <table>
+          <thead><tr><th>Time</th><th>Subject</th><th>Sender</th><th>Verdict</th><th>Score</th></tr></thead>
+          <tbody id="recent-tbody"><tr><td colspan="5" style="text-align:center;color:var(--text3);font-size:12px;padding:1rem 0">No scans yet</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card" style="height:fit-content">
+      <div style="font-size:13px;font-weight:600;margin-bottom:1rem">Expert Model Breakdown</div>
+      <div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:4px"><span>Binary Expert</span><span id="bar-binary" style="font-weight:600">--</span></div><div class="bar-track"><div class="bar-fill" id="fill-binary" style="width:0%;background:var(--red)"></div></div></div>
+      <div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:4px"><span>Cyber Context</span><span id="bar-cyber" style="font-weight:600">--</span></div><div class="bar-track"><div class="bar-fill" id="fill-cyber" style="width:0%;background:var(--amber)"></div></div></div>
+      <div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:4px"><span>Intent</span><span id="bar-intent" style="font-weight:600;font-size:11px">--</span></div></div>
+      <div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:4px"><span>Fusion Score</span><span id="bar-fusion" style="font-weight:600;color:var(--blue)">--</span></div><div class="bar-track"><div class="bar-fill" id="fill-fusion" style="width:0%;background:var(--blue)"></div></div></div>
+      <div style="border-top:0.5px solid var(--border);margin-top:1rem;padding-top:1rem">
+        <div style="font-size:13px;font-weight:600;margin-bottom:10px">Analyzer Status</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <div style="background:var(--bg2);border-radius:6px;padding:8px;font-size:11px;border:0.5px solid var(--border)"><div style="font-weight:600;margin-bottom:2px">URL Analyzer</div><div style="color:var(--green)">&#9679; Active</div></div>
+          <div style="background:var(--bg2);border-radius:6px;padding:8px;font-size:11px;border:0.5px solid var(--border)"><div style="font-weight:600;margin-bottom:2px">Header Analyzer</div><div style="color:var(--green)">&#9679; Active</div></div>
+          <div style="background:var(--bg2);border-radius:6px;padding:8px;font-size:11px;border:0.5px solid var(--border)"><div style="font-weight:600;margin-bottom:2px">Blacklist</div><div style="color:var(--green)">&#9679; 175k entries</div></div>
+          <div style="background:var(--bg2);border-radius:6px;padding:8px;font-size:11px;border:0.5px solid var(--border)"><div style="font-weight:600;margin-bottom:2px">Typosquat</div><div style="color:var(--green)">&#9679; Active</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Phishing Attack Detection System &nbsp;&bull;&nbsp; Built with AI &amp; ML &nbsp;&bull;&nbsp; Secure. Intelligent. Reliable.</footer>
+</div>
+</div>
+
+<!-- CONTACT PAGE -->
+<div id="page-contact" style="display:none">
+  <div class="contact-page">
+    <h2 style="font-size:22px;font-weight:600;margin-bottom:8px">Contact</h2>
+    <p style="font-size:14px;color:var(--text2);margin-bottom:2rem;line-height:1.6">AI research project in phishing detection using ModernBERT multi-expert models.</p>
+    <div class="card" style="margin-bottom:1rem">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:1.25rem;padding-bottom:1.25rem;border-bottom:0.5px solid var(--border)">
+        <div style="width:48px;height:48px;border-radius:50%;background:var(--blue2);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:#B5D4F4;flex-shrink:0">MA</div>
+        <div><div style="font-size:15px;font-weight:600">Dr. Mohammad Al-hammouri</div><div style="font-size:12px;color:var(--text2)">Supervisor &mdash; AI Phishing Detection Research</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;font-size:13px">
+        <div style="display:flex;align-items:center;gap:10px"><i class="ti ti-cpu" style="color:var(--blue);font-size:18px;width:20px"></i><span style="color:var(--text2)">System:</span><span>ModernBERT Multi-Expert Phishing Detection</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size:13px;font-weight:600;margin-bottom:1rem">System Performance</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
+        <div style="background:var(--bg2);border-radius:8px;padding:12px;border:0.5px solid var(--border)"><div style="color:var(--text2);margin-bottom:4px">Binary Expert F1</div><div style="font-size:20px;font-weight:600;color:var(--green)">99.39%</div></div>
+        <div style="background:var(--bg2);border-radius:8px;padding:12px;border:0.5px solid var(--border)"><div style="color:var(--text2);margin-bottom:4px">Cyber Context F1</div><div style="font-size:20px;font-weight:600;color:var(--green)">97.87%</div></div>
+        <div style="background:var(--bg2);border-radius:8px;padding:12px;border:0.5px solid var(--border)"><div style="color:var(--text2);margin-bottom:4px">Intent Context F1</div><div style="font-size:20px;font-weight:600;color:var(--green)">96.65%</div></div>
+        <div style="background:var(--bg2);border-radius:8px;padding:12px;border:0.5px solid var(--border)"><div style="color:var(--text2);margin-bottom:4px">Fusion Accuracy</div><div style="font-size:20px;font-weight:600;color:var(--green)">95.7%</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_URL = 'http://localhost:8000';
+let sessionStats = {total:0, threats:0, safe:0};
+let _gmailAllMessages = [];
+let _gmailQuery = '';
+window._lastDeepScanLinks = [];
+window.parsed_urls = [];
+
+// ===== PAGE NAV =====
+function showPage(p){
+  document.getElementById('page-home').style.display = p==='home' ? '' : 'none';
+  document.getElementById('page-contact').style.display = p==='contact' ? '' : 'none';
+  document.querySelectorAll('.nav-links a').forEach((a,i)=>{
+    a.classList.toggle('active',(p==='home'&&i===0)||(p==='contact'&&i===1));
+  });
+}
+
+// ===== TABS =====
+function switchTab(t){
+  document.getElementById('tab-paste').style.display = t==='paste' ? '' : 'none';
+  document.getElementById('tab-upload').style.display = t==='upload' ? '' : 'none';
+  document.querySelectorAll('.tab').forEach((el,i)=>{
+    el.classList.toggle('active',(t==='paste'&&i===0)||(t==='upload'&&i===1));
+  });
+}
+
+// ===== PARSE EMAIL =====
+function parseEmail(raw){
+  const urlRegex = /https?:\/\/[^\s<>"'\)\]]+|www\.[a-zA-Z0-9\-]+\.[a-zA-Z]{2,}[^\s<>"'\)\]]*/g;
+  const lines = raw.split(/\r?\n/);
+  let from='', subject='', body=raw;
+
+  const fromLine = lines.find(l => /^from:/i.test(l.trim()));
+  if(fromLine) from = fromLine.replace(/^from:/i,'').trim();
+
+  if(!from || !from.includes('@')){
+    const m = raw.match(/<([a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})>/);
+    if(m) from = m[1].toLowerCase();
+  }
+  if(!from || !from.includes('@')){
+    const m = raw.substring(0,2000).match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/);
+    if(m) from = m[0];
+  }
+
+  const subjLine = lines.find(l => /^subject:/i.test(l.trim()));
+  if(subjLine) subject = subjLine.replace(/^subject:/i,'').trim();
+
+  const allUrls = [...raw.matchAll(urlRegex)].map(m=>m[0].replace(/[.,;:!?]+$/,''));
+  const urls = [...new Set(allUrls)];
+
+  return {from, subject, body, urls};
+}
+
+function showParsedTags(from, subject, urls){
+  const tags = document.getElementById('parsed-tags');
+  if(!tags) return;
+  tags.innerHTML = '';
+  if(from) tags.innerHTML += '<span class="parsed-tag">From: '+from.substring(0,35)+'</span>';
+  if(subject) tags.innerHTML += '<span class="parsed-tag">Subject: '+subject.substring(0,35)+'</span>';
+  if(urls.length>0) tags.innerHTML += '<span class="parsed-tag">'+urls.length+' URL(s) found</span>';
+}
+
+// ===== FILE HANDLING =====
+function handleDrop(e){
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag-over');
+  if(e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+}
+function handleFileInput(e){ if(e.target.files[0]) loadFile(e.target.files[0]); }
+function loadFile(file){
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const content = e.target.result;
+    document.getElementById('inp-body').value = content;
+    document.getElementById('file-info-side').style.display = 'block';
+    document.getElementById('file-name-side').textContent = file.name;
+    document.getElementById('file-size-side').textContent = Math.round(file.size/1024)+' KB';
+    const parsed = parseEmail(content);
+    showParsedTags(parsed.from, parsed.subject, parsed.urls);
+    switchTab('paste');
+  };
+  reader.readAsText(file);
+}
+function clearFile(){
+  document.getElementById('file-input').value='';
+  document.getElementById('file-info-side').style.display='none';
+}
+function clearAll(){
+  document.getElementById('inp-body').value='';
+  document.getElementById('parsed-tags').innerHTML='';
+  window.parsed_urls=[];
+  window._lastDeepScanLinks=[];
+  clearFile();
+  document.getElementById('email-details-section').classList.remove('show');
+  document.getElementById('sandbox-section').style.display='none';
+  document.getElementById('auth-badges-row').style.display='none';
+}
+
+// ===== LOADING =====
+function setLoading(on){
+  const btn = document.getElementById('analyze-btn');
+  if(!btn) return;
+  btn.disabled = on;
+  btn.innerHTML = on ? '<i class="ti ti-loader" style="animation:spin 1s linear infinite"></i> Analyzing...' : '<i class="ti ti-search"></i> Analyze Email';
+}
+
+// ===== UPDATE UI =====
+function updateUI(data){
+  const score = data.risk_pct || Math.round((data.risk_score||0)*100);
+  const dv = score<=30 ? 'safe' : score<=70 ? 'suspicious' : 'dangerous';
+  const colors = {dangerous:'#E05555', suspicious:'#D4913A', safe:'#4BA875'};
+  const icons  = {dangerous:'ti-alert-circle', suspicious:'ti-alert-triangle', safe:'ti-check'};
+  const labels = {dangerous:'Dangerous', suspicious:'Suspicious', safe:'Safe'};
+  const badgeCls = {dangerous:'phishing', suspicious:'suspicious', safe:'legitimate'};
+  const dotCls = {dangerous:'ev-r', suspicious:'ev-a', safe:'ev-g'};
+  const recMap = {
+    dangerous: 'Do NOT click any links or provide personal info. Delete and report immediately.',
+    suspicious: 'Verify the sender before responding. Do not click unknown links.',
+    safe: 'This email appears safe. Always stay vigilant.'
+  };
+
+  // Gauge
+  document.getElementById('gauge-score').textContent = score;
+  document.getElementById('gauge-score').style.color = colors[dv];
+  // Glow effect on gauge
+  const glowMap = {dangerous:'0 0 20px rgba(224,85,85,0.4)', suspicious:'0 0 20px rgba(212,145,58,0.4)', safe:'0 0 20px rgba(75,168,117,0.4)'};
+  const gaugeWrap = document.querySelector('.gauge-wrap');
+  if(gaugeWrap) gaugeWrap.style.filter = 'drop-shadow('+glowMap[dv]+')';
+  const arc = document.getElementById('gauge-arc');
+  arc.setAttribute('stroke-dashoffset', 204-(score/100)*204);
+  arc.setAttribute('stroke', colors[dv]);
+
+  // Verdict
+  const vb = document.getElementById('verdict-badge');
+  vb.className = 'verdict-badge '+badgeCls[dv];
+  vb.innerHTML = '<i class="ti '+icons[dv]+'"></i><span>'+labels[dv]+'</span>';
+
+  // Evidence
+  document.getElementById('exp-text').textContent = (data.evidence&&data.evidence[0])||'Analysis complete.';
+  document.getElementById('evidence-list').innerHTML = (data.evidence||[]).slice(1,5).map(e=>
+    '<div style="display:flex;align-items:flex-start;gap:6px;font-size:12px;color:var(--text2);margin-bottom:5px"><div class="ev-dot '+dotCls[dv]+'" style="margin-top:5px;flex-shrink:0"></div><span>'+escHtml(e)+'</span></div>'
+  ).join('');
+
+  // Rec
+  document.getElementById('rec-text').innerHTML = '<strong style="color:var(--text1)">Recommendation:</strong> '+recMap[dv];
+
+  // Expert bars
+  const bPct = Math.round((data.binary_score||0)*100);
+  const cPct = Math.round((data.cyber_score||0)*100);
+  const fPct = Math.round((data.fusion_score||0)*100);
+  document.getElementById('bar-binary').textContent = bPct+'%';
+  document.getElementById('fill-binary').style.width = bPct+'%';
+  document.getElementById('bar-binary').style.color = bPct>70?'var(--red)':bPct>40?'var(--amber)':'var(--green)';
+  document.getElementById('bar-cyber').textContent = cPct+'%';
+  document.getElementById('fill-cyber').style.width = cPct+'%';
+  document.getElementById('bar-intent').textContent = (data.intent_label||'--').replace(/_/g,' ');
+  document.getElementById('bar-fusion').textContent = data.fusion_score ? data.fusion_score.toFixed(3) : '0.000';
+  document.getElementById('fill-fusion').style.width = fPct+'%';
+
+  // Sandbox — show for non-safe with URLs
+  const raw = document.getElementById('inp-body').value;
+  const parsed = parseEmail(raw||'');
+  window.parsed_urls = parsed.urls||[];
+  const deepUrls = (window._lastDeepScanLinks||[]).map(l=>l.actual_url).filter(Boolean);
+  const allUrls = window.parsed_urls.length>0 ? window.parsed_urls : deepUrls;
+  document.getElementById('sandbox-section').style.display = (dv!=='safe'&&allUrls.length>0) ? '' : 'none';
+
+  // Auth badges
+  if(data.auth_summary){
+    showAuthBadges(data.auth_summary);
+  }
+
+  // Scan time
+  const now = new Date();
+  document.getElementById('scan-time').textContent = 'Scanned: '+now.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+', '+now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+
+  // Stats
+  sessionStats.total++;
+  if(dv==='dangerous'||dv==='suspicious') sessionStats.threats++; else sessionStats.safe++;
+  document.getElementById('stat-total').textContent = sessionStats.total;
+  document.getElementById('stat-threats').textContent = sessionStats.threats;
+  document.getElementById('stat-safe').textContent = sessionStats.safe;
+  const acc = Math.round((sessionStats.safe/sessionStats.total)*100);
+  document.getElementById('stat-acc').textContent = acc+'%';
+
+  // Recent table
+  const vcMap={dangerous:'pp',suspicious:'ps',safe:'pl'};
+  const scMap={dangerous:'var(--red)',suspicious:'var(--amber)',safe:'var(--green)'};
+  const tbody = document.getElementById('recent-tbody');
+  const emptyRow = tbody.querySelector('td[colspan]');
+  if(emptyRow) emptyRow.parentElement.remove();
+  const row = document.createElement('tr');
+  const sender = parsed.from||'unknown';
+  const subj = parsed.subject||raw.substring(0,30)||'(no subject)';
+  row.innerHTML = '<td style="color:var(--text2);font-size:12px">'+now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})+'</td>'+
+    '<td>'+escHtml(subj.substring(0,30))+'</td>'+
+    '<td style="color:var(--text2);font-size:12px">'+escHtml(sender.substring(0,30))+'</td>'+
+    '<td><span class="pill '+vcMap[dv]+'"><i class="ti '+icons[dv]+'" style="font-size:11px"></i> '+labels[dv]+'</span></td>'+
+    '<td style="font-weight:600;color:'+scMap[dv]+'">'+score+'/100</td>';
+  tbody.insertBefore(row, tbody.firstChild);
+
+  // Email details
+  showParsedTags(parsed.from, parsed.subject, parsed.urls);
+  updateEmailDetails(data, parsed, window._lastDeepScanLinks||[]);
+}
+
+// ===== ANALYZE =====
+async function analyzeEmail(){
+  const raw = document.getElementById('inp-body').value.trim();
+  if(!raw){ alert('Please paste an email or upload a file first.'); return; }
+  const parsed = parseEmail(raw);
+  showParsedTags(parsed.from, parsed.subject, parsed.urls);
+  window._lastDeepScanLinks = [];
+  setLoading(true);
+  try{
+    const resp = await fetch(API_URL+'/analyze',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({body:parsed.body||raw, subject:parsed.subject, from_addr:parsed.from})
+    });
+    if(!resp.ok){ const e=await resp.json().catch(()=>({})); throw new Error(e.detail||'API error '+resp.status); }
+    const data = await resp.json();
+    updateUI(data);
+  } catch(err){
+    alert('Connection error: '+err.message+'\n\nMake sure api.py is running:\n  python api.py');
+  } finally{ setLoading(false); }
+}
+
+// ===== AUTH BADGES =====
+function showAuthBadges(auth){
+  const row = document.getElementById('auth-badges-row');
+  if(!row) return;
+  row.innerHTML = '';
+  row.style.display = 'flex';
+  ['spf','dkim','dmarc'].forEach(k=>{
+    const val = auth[k]||'unknown';
+    const cls = val==='pass' ? 'auth-pass' : val.includes('fail') ? 'auth-fail' : 'auth-unknown';
+    row.innerHTML += '<span class="auth-badge '+cls+'">'+k.toUpperCase()+': '+val.toUpperCase()+'</span>';
+  });
+}
+
+// ===== EMAIL DETAILS =====
+function escHtml(str){ return (str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+const HIGH_RISK_ANCHORS = ["click here","click now","verify","verify now","confirm","confirm now","login","log in","sign in","access","update","update now","secure","claim","claim now","download","reset","reset password","activate","validate","complete verification","get started","proceed","view","pay","pay now","payment","submit","unlock","restore access"];
+const SAFE_ANCHORS = ["read more","learn more","more info","privacy policy","privacy","terms","terms of service","unsubscribe","manage preferences","help","help center","support","contact us","about","home","view online","view in browser","copyright","facebook","twitter","instagram","linkedin","youtube","app store","google play"];
+const TRUSTED_DOMAIN_KEYWORDS = ["google.com","microsoft.com","apple.com","amazon.com","paypal.com","github.com","linkedin.com","twitter.com","facebook.com","netflix.com","spotify.com","steampowered.com","epicgames.com","udemy.com","coursera.org","slack.com","icloud.com","live.com","outlook.com","office.com"];
+
+function scoreUrl(link){
+  const anchor = (link.anchor_text||'').toLowerCase().trim();
+  const url = (link.actual_url||'').toLowerCase();
+  const domain = (link.domain||'').toLowerCase();
+  const hidden = link.is_hidden_url||false;
+  const mismatch = link.anchor_url_mismatch||false;
+  let score = 0;
+  if(!url.startsWith('http')) return 0;
+  if(TRUSTED_DOMAIN_KEYWORDS.some(t=>domain.includes(t))) return 5;
+  if(SAFE_ANCHORS.some(s=>anchor===s||anchor.includes(s))) return 10;
+  if(hidden) score+=30;
+  if(mismatch) score+=40;
+  if(HIGH_RISK_ANCHORS.some(h=>anchor===h||anchor.includes(h))) score+=40;
+  if(/bit\.ly|tinyurl|t\.co|goo\.gl|ow\.ly/.test(domain)) score+=25;
+  if(/verify|confirm|secure|login|account|update|reset|password/.test(url)) score+=20;
+  return Math.min(score,100);
+}
+
+function getSuspiciousUrls(links){
+  if(!links||links.length===0) return [];
+  return links
+    .filter(l=>l.actual_url&&l.actual_url.startsWith('http'))
+    .map(l=>({...l,_score:scoreUrl(l)}))
+    .filter(l=>l._score>=25)
+    .sort((a,b)=>b._score-a._score)
+    .slice(0,3)
+    .map(l=>l.actual_url);
+}
+
+function updateEmailDetails(data, parsedEmail, deepScanLinks){
+  const section = document.getElementById('email-details-section');
+  if(!section) return;
+  section.classList.add('show');
+
+  const from = parsedEmail.from||'';
+  const subject = parsedEmail.subject||'';
+  const name = from.includes('<') ? from.split('<')[0].trim().replace(/"/g,'') : from.split('@')[0];
+  const email = from.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/)?.[0]||from;
+  const initial = (name||email||'?').charAt(0).toUpperCase();
+
+  document.getElementById('detail-avatar').textContent = initial;
+  document.getElementById('detail-name').textContent = name||'Unknown Sender';
+  document.getElementById('detail-email').textContent = email||'--';
+  document.getElementById('detail-subject').textContent = subject ? '"'+subject+'"' : '(no subject)';
+
+  let allLinks = deepScanLinks||[];
+  if(allLinks.length===0){
+    const urls = window.parsed_urls&&window.parsed_urls.length>0 ? window.parsed_urls : (parsedEmail.urls||[]);
+    allLinks = urls.map(u=>({anchor_text:u,actual_url:u,domain:(function(u){try{return new URL(u).hostname;}catch(e){return u;}})(u),is_hidden_url:false,anchor_url_mismatch:false}));
+  }
+
+  document.getElementById('detail-links-count').textContent = allLinks.length;
+  const listEl = document.getElementById('detail-links-list');
+
+  if(allLinks.length===0){
+    listEl.innerHTML = '<div style="text-align:center;padding:16px;color:var(--text3);font-size:12px">No links found in this email</div>';
+    return;
+  }
+
+  listEl.innerHTML = allLinks.slice(0,15).map(function(link){
+    const s = scoreUrl(link);
+    const isHid = link.is_hidden_url||link.anchor_url_mismatch;
+    const anchor = (link.anchor_text||'').trim();
+    const url = link.actual_url||'';
+    const domain = link.domain||'';
+    const rowClass = s>=50 ? 'link-row hidden-url' : s>=25 ? 'link-row suspicious-url' : 'link-row';
+    const badge = isHid ? '<span class="hidden-badge">&#128308; Hidden</span>' : '<span class="plain-badge">Link</span>';
+    const anchorLine = anchor&&anchor!==url
+      ? '<div style="font-size:11px;color:var(--text3);margin-bottom:3px;display:flex;align-items:center;gap:5px">'+badge+' <span style="color:var(--text2)">'+escHtml(anchor.substring(0,60))+'</span></div>'
+      : '<div style="font-size:11px;color:var(--text3);margin-bottom:3px">'+badge+'</div>';
+    const sc = s>=50 ? 'var(--red)' : s>=25 ? 'var(--amber)' : 'var(--green)';
+    return '<div class="'+rowClass+'">'+anchorLine+'<div style="font-size:12px;color:var(--blue);word-break:break-all">'+escHtml(url.substring(0,80))+(url.length>80?'...':'')+'</div><div style="font-size:10px;color:var(--text3)">'+escHtml(domain)+'</div><div class="link-score-bar"><div class="link-score-fill" style="width:'+s+'%;background:'+sc+'"></div></div></div>';
+  }).join('');
+}
+
+// ===== SANDBOX =====
+async function openSandbox(){
+  const raw = document.getElementById('inp-body').value.trim();
+  const emailText = raw||'(no email content)';
+  let allLinks = window._lastDeepScanLinks||[];
+  if(allLinks.length===0&&raw){
+    const p = parseEmail(raw);
+    allLinks = (p.urls||[]).map(u=>({anchor_text:u,actual_url:u,domain:(function(u){try{return new URL(u).hostname;}catch(e){return u;}})(u),is_hidden_url:false,anchor_url_mismatch:false}));
+  }
+  const urls = getSuspiciousUrls(allLinks).length>0 ? getSuspiciousUrls(allLinks) : (window.parsed_urls||[]).slice(0,3);
+  const btn = document.getElementById('sandbox-btn');
+  if(btn){ btn.disabled=true; btn.innerHTML='<i class="ti ti-loader" style="animation:spin 1s linear infinite"></i> Launching...'; }
+  try{
+    const resp = await fetch(API_URL+'/open_sandbox',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email_text:emailText,urls:urls})});
+    const data = await resp.json();
+    if(data.status==='launched'){
+      if(btn){ btn.innerHTML='&#10003; Sandbox Launched! ('+urls.length+' URLs)'; btn.style.background='var(--green-bg)'; btn.style.color='var(--green)'; btn.style.borderColor='#1A3D25'; }
+      setTimeout(function(){ if(btn){ btn.innerHTML='<i class="ti ti-flask"></i> Open in Safe Sandbox'; btn.style.background='var(--amber-bg)'; btn.style.color='var(--amber)'; btn.style.borderColor='#3A2510'; btn.disabled=false; }},3000);
+    } else {
+      alert('Sandbox Error: '+(data.message||'Unknown error'));
+      if(btn){ btn.disabled=false; btn.innerHTML='<i class="ti ti-flask"></i> Open in Safe Sandbox'; }
+    }
+  } catch(err){ alert('API Error: '+err.message); if(btn){ btn.disabled=false; btn.innerHTML='<i class="ti ti-flask"></i> Open in Safe Sandbox'; } }
+}
+
+// ===== GMAIL =====
+async function checkGmailStatus(){
+  try{
+    const r = await fetch(API_URL+'/gmail/status');
+    if(!r.ok){ setGmailDisconnected(); return; }
+    const d = await r.json();
+    if(d.authenticated) setGmailConnected(d.email||''); else setGmailDisconnected();
+  } catch{ setGmailDisconnected(); }
+}
+function setGmailConnected(email){
+  document.getElementById('gmail-status-badge').className='gmail-badge connected';
+  document.getElementById('gmail-status-badge').textContent='&#10003; Connected';
+  document.getElementById('gmail-connect-btn').style.display='none';
+  document.getElementById('gmail-disconnect-btn').style.display='';
+  document.getElementById('gmail-not-connected').style.display='none';
+  document.getElementById('gmail-connected-panel').style.display='';
+  if(email) document.getElementById('gmail-user-email').textContent=email;
+  loadGmailMessages();
+}
+function setGmailDisconnected(){
+  document.getElementById('gmail-status-badge').className='gmail-badge disconnected';
+  document.getElementById('gmail-status-badge').textContent='Not Connected';
+  document.getElementById('gmail-connect-btn').style.display='';
+  document.getElementById('gmail-disconnect-btn').style.display='none';
+  document.getElementById('gmail-not-connected').style.display='';
+  document.getElementById('gmail-connected-panel').style.display='none';
+}
+function gmailConnect(){
+  const popup = window.open(API_URL+'/auth/google/start','_blank','width=600,height=700,noopener=0');
+  const handler = function(e){ if(e.data&&e.data.type==='GMAIL_CONNECTED'){ window.removeEventListener('message',handler); checkGmailStatus(); } };
+  window.addEventListener('message',handler);
+  let n=0;
+  const poll = setInterval(function(){ n++; if(popup&&popup.closed){ clearInterval(poll); window.removeEventListener('message',handler); checkGmailStatus(); } if(n>60){ clearInterval(poll); window.removeEventListener('message',handler); }},1000);
+}
+async function gmailDisconnect(){
+  try{ await fetch(API_URL+'/gmail/logout',{method:'POST'}); setGmailDisconnected(); } catch(e){ alert('Error: '+e.message); }
+}
+async function loadGmailMessages(){
+  const list = document.getElementById('gmail-msg-list');
+  const countEl = document.getElementById('gmail-msg-count');
+  list.innerHTML='<div style="text-align:center;padding:20px;color:var(--text3);font-size:12px">Loading...</div>';
+  countEl.textContent='Loading...';
+  try{
+    const q = _gmailQuery ? '&query='+encodeURIComponent(_gmailQuery) : '';
+    const r = await fetch(API_URL+'/gmail/messages?max_results=20'+q);
+    if(!r.ok) throw new Error('Failed to load');
+    const d = await r.json();
+    _gmailAllMessages = d.messages||[];
+    renderGmailMessages(_gmailAllMessages);
+    countEl.textContent = _gmailAllMessages.length+' emails'+(_gmailQuery?' for "'+_gmailQuery+'"':'');
+    document.getElementById('gmail-load-more').style.display = _gmailAllMessages.length>=20 ? '' : 'none';
+  } catch(e){ list.innerHTML='<div style="text-align:center;padding:16px;color:var(--red);font-size:12px">Error: '+e.message+'</div>'; countEl.textContent='Error'; }
+}
+async function loadMoreMessages(){
+  const btn = document.getElementById('gmail-load-more');
+  btn.textContent='Loading...'; btn.disabled=true;
+  try{
+    const q = _gmailQuery ? '&query='+encodeURIComponent(_gmailQuery) : '';
+    const r = await fetch(API_URL+'/gmail/messages?max_results=20'+q);
+    const d = await r.json();
+    _gmailAllMessages = [..._gmailAllMessages,...(d.messages||[])];
+    renderGmailMessages(_gmailAllMessages);
+    document.getElementById('gmail-msg-count').textContent=_gmailAllMessages.length+' emails';
+    btn.style.display = (d.messages||[]).length>=20?'':'none';
+  } catch(e){ alert(e.message); }
+  finally{ btn.textContent='Load more'; btn.disabled=false; }
+}
+function searchGmailMessages(){
+  _gmailQuery = document.getElementById('gmail-search-input').value.trim();
+  loadGmailMessages();
+}
+function renderGmailMessages(messages){
+  const list = document.getElementById('gmail-msg-list');
+  if(!messages.length){ list.innerHTML='<div style="text-align:center;padding:24px;color:var(--text3);font-size:12px">&#128237; No emails found</div>'; return; }
+  list.innerHTML = messages.map(function(m,i){
+    var mid = m.message_id;
+    return '<div class="gmail-msg-item" onclick="openEmailModal(this.dataset.mid)" data-mid="'+mid+'">'+
+      '<div class="gmail-msg-dot '+(i<3?'unread':'read')+'"></div>'+
+      '<div class="gmail-msg-info">'+
+        '<div class="gmail-msg-subject">'+escHtml(m.subject)+'</div>'+
+        '<div class="gmail-msg-from">'+escHtml(m.from)+'</div>'+
+        (m.snippet ? '<div class="gmail-msg-snippet">'+escHtml(m.snippet)+'</div>' : '')+
+      '</div>'+
+      '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0">'+
+        '<span class="gmail-msg-date">'+escHtml((m.date||'').substring(0,11))+'</span>'+
+        '<button class="gmail-scan-btn" data-mid="'+mid+'" onclick="event.stopPropagation();deepScan(this.dataset.mid,this)">&#128269; Scan</button>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+async function openEmailModal(messageId){
+  const msg = _gmailAllMessages.find(function(m){ return m.message_id===messageId; });
+  document.getElementById('modal-subject').textContent = msg ? msg.subject : 'Loading...';
+  document.getElementById('modal-from').textContent = msg ? 'From: '+msg.from : '';
+  document.getElementById('modal-body').textContent = msg&&msg.snippet ? msg.snippet+'\n\nLoading full content...' : 'Loading...';
+  document.getElementById('email-modal').style.display='flex';
+  document.body.style.overflow='hidden';
+  try{
+    const r = await fetch(API_URL+'/gmail/messages/'+messageId);
+    if(r.ok){
+      const d = await r.json();
+      document.getElementById('modal-body').textContent = d.body_text||d.body||d.snippet||'(No content)';
+      document.getElementById('modal-subject').textContent = d.subject||(msg?msg.subject:'');
+      document.getElementById('modal-from').textContent = 'From: '+(d.from_addr||(msg?msg.from:''));
+    } else { document.getElementById('modal-body').textContent = msg?msg.snippet||'(No preview)':'(Could not load)'; }
+  } catch(e){ document.getElementById('modal-body').textContent = msg?msg.snippet||'(No preview)':'(Error)'; }
+}
+function closeEmailModal(){
+  document.getElementById('email-modal').style.display='none';
+  document.body.style.overflow='';
+}
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeEmailModal(); });
+
+async function deepScan(messageId, btnEl){
+  if(btnEl){ btnEl.textContent='...'; btnEl.className='gmail-scan-btn'; btnEl.disabled=true; }
+  setLoading(true);
+  try{
+    const r = await fetch(API_URL+'/gmail/deep_scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message_id:messageId})});
+    if(!r.ok){ const e=await r.json().catch(()=>({})); throw new Error(e.detail||'Scan error'); }
+    const data = await r.json();
+    window._lastDeepScanLinks = data.links_analysis||[];
+    updateUI(data);
+    if(data.auth_summary) showAuthBadges(data.auth_summary);
+    const gmsg = _gmailAllMessages.find(function(m){ return m.message_id===messageId; })||{};
+    updateEmailDetails(data,{from:gmsg.from||'',subject:gmsg.subject||'',urls:[]},window._lastDeepScanLinks);
+    document.getElementById('result-panel').scrollIntoView({behavior:'smooth',block:'start'});
+  } catch(e){ alert('Deep Scan Error: '+e.message); }
+  finally{ setLoading(false); if(btnEl){ btnEl.textContent='&#128269; Scan'; btnEl.className='gmail-scan-btn'; btnEl.disabled=false; } }
+}
+
+// ===== INIT =====
+checkGmailStatus();
+const urlParams = new URLSearchParams(window.location.search);
+if(urlParams.get('gmail_connected')==='true'){ checkGmailStatus(); window.history.replaceState({},'','/'); }
+</script>
+</body>
+</html>

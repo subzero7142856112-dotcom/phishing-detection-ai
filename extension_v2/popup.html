@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phishing Detector</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">🛡</div>
+    <div class="logo-text">
+      <div class="logo-title">Phishing Detector</div>
+      <div class="logo-sub">AI-Powered Analysis</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="api-dot" id="api-dot" title="API Status"></div>
+    <a href="#" class="settings-btn" id="options-btn" title="Settings">⚙</a>
+  </div>
+</div>
+
+<!-- ACTION BUTTONS -->
+<div class="actions">
+  <button class="btn btn-primary" id="btn-full" title="Analyze the full email currently open in Gmail">
+    <span class="btn-icon">📧</span>
+    <span>Analyze Current Email</span>
+  </button>
+  <div class="actions-row2">
+    <button class="btn btn-secondary" id="btn-selection" title="Analyze selected/highlighted text">
+      <span class="btn-icon">✂️</span>
+      <span>Analyze Selection</span>
+    </button>
+    <button class="btn btn-secondary" id="btn-links" title="Extract and analyze all links">
+      <span class="btn-icon">🔗</span>
+      <span>Links Only</span>
+    </button>
+  </div>
+</div>
+
+<!-- SCROLLABLE CONTENT -->
+<div class="content" id="main-content">
+
+  <!-- IDLE -->
+  <div id="view-idle" class="view">
+    <div class="idle-wrap">
+      <div class="idle-icon">📬</div>
+      <div class="idle-title">Ready to Analyze</div>
+      <div class="idle-text">Open an email in Gmail, then click <strong>Analyze Current Email</strong> to scan it with AI.</div>
+    </div>
+    <div id="last-result-hint" class="last-hint" style="display:none">
+      <span class="last-hint-label">Last scan:</span>
+      <span id="last-result-badge" class="badge"></span>
+      <span id="last-result-time" class="last-hint-time"></span>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div id="view-loading" class="view" style="display:none">
+    <div class="loading-wrap">
+      <div class="spinner"></div>
+      <div class="loading-title" id="loading-title">Analyzing Email...</div>
+      <div class="loading-sub">Running AI models</div>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="view-result" class="view" style="display:none">
+
+    <!-- Verdict Badge -->
+    <div class="verdict-section">
+      <div class="verdict-badge" id="verdict-badge">
+        <span id="verdict-icon">?</span>
+        <span id="verdict-text">Unknown</span>
+      </div>
+      <div class="score-row">
+        <div class="score-item">
+          <div class="score-num" id="score-num">--</div>
+          <div class="score-label">Risk Score</div>
+        </div>
+        <div class="score-divider"></div>
+        <div class="score-item">
+          <div class="score-num" id="conf-num">--</div>
+          <div class="score-label">Confidence</div>
+        </div>
+      </div>
+      <div class="risk-bar-wrap">
+        <div class="risk-bar"><div class="risk-fill" id="risk-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- Source Info -->
+    <div class="info-row" id="info-row"></div>
+
+    <!-- Explanation -->
+    <div class="section">
+      <div class="section-title">Explanation</div>
+      <div class="evidence-list" id="evidence-list"></div>
+    </div>
+
+    <!-- Expert Breakdown -->
+    <div class="section">
+      <div class="section-title">Expert Breakdown</div>
+      <div class="experts-grid" id="experts-grid"></div>
+    </div>
+
+    <!-- Links Preview -->
+    <div class="section" id="links-section" style="display:none">
+      <div class="section-title">
+        Links Found
+        <span class="links-count" id="links-count">0</span>
+        <span id="links-warning" style="display:none" class="links-warn">⚠️ Hidden URLs detected</span>
+      </div>
+      <div class="links-list" id="links-list"></div>
+    </div>
+
+    <!-- Recommendation -->
+    <div class="recommendation" id="recommendation">
+      <div class="rec-icon">🛡</div>
+      <div id="rec-text"></div>
+    </div>
+
+    <!-- Debug Panel -->
+    <div class="section debug-section" id="debug-section" style="display:none">
+      <div class="section-title">Debug Info</div>
+      <div class="debug-content" id="debug-content"></div>
+    </div>
+
+    <!-- Actions after result -->
+    <div class="result-actions">
+      <button class="btn-small btn-outline" id="btn-clear-overlay" onclick="hideOverlay()">Hide Overlay</button>
+      <button class="btn-small btn-outline" id="btn-open-web" onclick="openWebApp()">Open Web App</button>
+    </div>
+  </div>
+
+  <!-- ERROR -->
+  <div id="view-error" class="view" style="display:none">
+    <div class="error-box">
+      <div class="error-icon">⚠️</div>
+      <div class="error-title" id="error-title">Error</div>
+      <div class="error-msg" id="error-msg"></div>
+    </div>
+  </div>
+
+</div><!-- end content -->
+
+<!-- FOOTER -->
+<div class="footer">
+  🔒 Email content is sent only to your configured local backend for analysis.
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>

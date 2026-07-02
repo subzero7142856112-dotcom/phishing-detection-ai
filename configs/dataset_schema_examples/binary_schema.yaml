@@ -1,0 +1,44 @@
+# ==============================================================
+# binary_schema.yaml — Example schema for binary expert dataset
+# ==============================================================
+# Copy this file and edit it to match your actual dataset.
+# Then reference it in expert_binary.yaml under dataset_schema.
+
+# Example: your CSV has columns: "Email Text", "Is_Phishing"
+# Set:
+#   text_field_override: "Email Text"
+#   label_field_override: "Is_Phishing"
+
+example_datasets:
+
+  # Example 1: Simple CSV with Email and Label columns
+  example_simple_csv:
+    file: "data/raw/phishing_emails.csv"
+    format: "csv"
+    text_field_override: "email"         # or "body", "text", etc.
+    label_field_override: "label"
+    subject_field_override: null
+    sender_field_override: null
+
+  # Example 2: Dataset with split subject+body and full headers
+  example_full_headers:
+    file: "data/raw/email_dataset.csv"
+    format: "csv"
+    text_field_override: "body"
+    label_field_override: "category"
+    subject_field_override: "subject"
+    sender_field_override: "from_email"
+    sender_domain_field_override: null    # will be extracted from sender if null
+    urls_field_override: "extracted_urls"
+
+  # Example 3: JSONL dataset
+  example_jsonl:
+    file: "data/raw/emails.jsonl"
+    format: "jsonl"
+    text_field_override: "message_text"
+    label_field_override: "verdict"
+
+# Auto-detection priority (used if no override is set)
+# The schema resolver will try these candidate column names in order.
+# You can control this behavior in expert_binary.yaml.
+# See src/data/schema_resolver.py for full logic.

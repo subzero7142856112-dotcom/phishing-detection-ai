@@ -1,0 +1,14 @@
+Dear Customer,
+
+We have noticed unusual activity on your account and your access has been temporarily suspended.
+
+To restore access, you must verify your identity immediately by clicking the link below and entering your username and password:
+
+http://secure-account-verify.xyz/login?token=a8f3k2
+
+If you do not verify within 24 hours, your account will be permanently closed.
+
+This is an automated security message. Do not reply to this email.
+
+Regards,
+Account Security Team

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Phishing Detector — Settings</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg0:#0A0E1A;--bg1:#111827;--bg2:#1A2235;--border:#2A3650;
+  --text1:#E8EDF7;--text2:#8A9BBF;--text3:#5A6A8A;
+  --blue:#4A90D9;--green:#4BA875;--red:#E05555;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg0);color:var(--text1);min-height:100vh;padding:24px;font-size:14px}
+.container{max-width:560px;margin:0 auto}
+h1{font-size:20px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.subtitle{font-size:13px;color:var(--text2);margin-bottom:24px}
+.card{background:var(--bg1);border:0.5px solid var(--border);border-radius:10px;padding:20px;margin-bottom:16px}
+.card-title{font-size:13px;font-weight:600;margin-bottom:14px;color:var(--text1)}
+.field{margin-bottom:14px}
+.field:last-child{margin-bottom:0}
+.field label{display:block;font-size:12px;color:var(--text2);margin-bottom:6px}
+.field input[type=text]{width:100%;background:var(--bg2);border:0.5px solid var(--border);border-radius:6px;padding:8px 10px;font-size:13px;color:var(--text1);font-family:inherit}
+.field input[type=text]:focus{outline:none;border-color:var(--blue)}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:6px 0}
+.toggle-label{font-size:13px;color:var(--text1)}
+.toggle-sub{font-size:11px;color:var(--text2);margin-top:2px}
+.toggle{position:relative;width:36px;height:20px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:var(--border);border-radius:10px;cursor:pointer;transition:0.2s}
+.toggle-slider::before{content:'';position:absolute;width:14px;height:14px;left:3px;top:3px;background:var(--text2);border-radius:50%;transition:0.2s}
+.toggle input:checked+.toggle-slider{background:var(--blue)}
+.toggle input:checked+.toggle-slider::before{transform:translateX(16px);background:#fff}
+.btn-save{background:var(--blue);color:#fff;border:none;border-radius:7px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer;margin-top:4px;transition:opacity 0.15s}
+.btn-save:hover{opacity:0.85}
+.save-msg{display:none;color:var(--green);font-size:12px;margin-left:10px}
+.footer-note{font-size:11px;color:var(--text3);text-align:center;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>⚙️ Phishing Detector Settings</h1>
+  <p class="subtitle">Configure your local backend and extension preferences.</p>
+
+  <div class="card">
+    <div class="card-title">Backend Configuration</div>
+    <div class="field">
+      <label>Backend URL</label>
+      <input type="text" id="backendUrl" placeholder="http://localhost:8000/analyze">
+    </div>
+    <div style="font-size:11px;color:var(--text3)">
+      Default: http://localhost:8000/analyze — Start backend with: <code style="color:var(--blue)">python api.py</code>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Features</div>
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">Show Gmail Overlay Warning</div>
+        <div class="toggle-sub">Display a warning banner inside Gmail for phishing emails</div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="showOverlay"><span class="toggle-slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">Auto Extract Links</div>
+        <div class="toggle-sub">Automatically extract all links including hidden URLs</div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="autoExtractLinks"><span class="toggle-slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">Debug Mode</div>
+        <div class="toggle-sub">Show extracted data and raw API response in popup</div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="debugMode"><span class="toggle-slider"></span></label>
+    </div>
+  </div>
+
+  <button class="btn-save" onclick="saveOptions()">Save Settings</button>
+  <span class="save-msg" id="save-msg">✓ Saved!</span>
+
+  <p class="footer-note">
+    🔒 Email content is analyzed only by your local backend. No data is sent to external servers.
+  </p>
+</div>
+
+<script src="options.js"></script>
+</body>
+</html>

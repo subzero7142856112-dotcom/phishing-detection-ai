@@ -1,0 +1,26 @@
+# ==============================================================
+# base_model.yaml — Shared ModernBERT base model settings
+# ==============================================================
+
+model:
+  local_path: "R:\\modernbert_project\\models\\modernbert-base"
+  fallback_hub_id: "answerdotai/ModernBERT-base"
+  cache_dir: null
+  trust_remote_code: false
+
+tokenizer:
+  max_length: 512
+  padding: "max_length"
+  truncation: true
+  add_special_tokens: true
+
+training_defaults:
+  seed: 42
+  fp16: true
+  bf16: false  # Set true for Ampere+ GPUs (RTX 3090/4090)
+  dataloader_num_workers: 0  # 0 is safer on Windows
+  dataloader_pin_memory: false
+
+hardware:
+  prefer_cuda: true
+  fallback_to_cpu: true

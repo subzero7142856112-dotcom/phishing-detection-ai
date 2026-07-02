@@ -1,0 +1,55 @@
+# ==============================================================
+# cyber_context_schema.yaml — Example schema for cyber context dataset
+# ==============================================================
+
+# The cyber context expert supports three label modes:
+
+# MODE 1: "columns" — each label is a separate binary column (0 or 1)
+#   e.g. your CSV has columns: urgency, fear, credential_theft, ...
+#
+# MODE 2: "list_column" — one column with comma-separated label names
+#   e.g. "labels" column contains: "urgency,fear,credential_theft"
+#
+# MODE 3: "json_column" — one column with JSON list
+#   e.g. "labels" column contains: ["urgency","fear","credential_theft"]
+
+example_datasets:
+
+  # Example 1: Separate binary columns per label
+  example_columns_mode:
+    file: "data/raw/cyber_labeled.csv"
+    format: "csv"
+    label_mode: "columns"
+    text_field_override: "email_body"
+    label_columns:
+      - urgency
+      - fear
+      - authority_pressure
+      - trust_building
+      - generic_greeting
+      - call_to_action
+      - confidentiality_pressure
+      - credential_theft
+      - bec
+      - brand_impersonation
+      - sender_spoofing
+      - email_security_language
+
+  # Example 2: Comma-separated labels in one column
+  example_list_column_mode:
+    file: "data/raw/cyber_emails.csv"
+    format: "csv"
+    label_mode: "list_column"
+    label_list_column: "cyber_labels"     # column name
+    text_field_override: "text"
+
+  # Example 3: JSON list column
+  example_json_column_mode:
+    file: "data/raw/cyber_emails.jsonl"
+    format: "jsonl"
+    label_mode: "json_column"
+    label_json_column: "signal_labels"
+    text_field_override: "body"
+
+# Note: labels that don't appear in a sample are treated as 0 (inactive).
+# Missing label columns are filled with 0 automatically.

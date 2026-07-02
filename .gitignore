@@ -1,0 +1,25 @@
+# Virtual environment
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Secrets (مهم جدًا)
+.env
+credentials/
+
+# Logs & cache
+*.log
+.cache/
+.ipynb_checkpoints/
+
+# Data & models (ثقيل - لا ينرفع)
+data/
+artifacts/
+*.csv
+*.zip
+*.rar
+*.pkl
+*.model
+*.h5

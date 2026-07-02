@@ -1,0 +1,238 @@
+# ==============================================================
+# expert_intent_context.yaml — Intent and Legitimate Context Expert
+# ==============================================================
+
+expert:
+  name: "intent_context"
+  task_type: "multiclass"
+  description: "Multi-class classifier: attack intent + legitimate context taxonomy"
+
+paths:
+  raw_data: "data/raw/intent_context_MASTER_FINAL.csv"
+  processed_data: "data/processed/intent_context"
+  rejected_data: "data/rejected/intent_context"
+  splits_dir: "data/splits/intent_context"
+  reports_dir: "data/reports/intent_context"
+  checkpoint_dir: "artifacts/checkpoints/intent_context"
+  output_model_dir: "artifacts/expert_models/intent_context"
+
+dataset_schema:
+  required:
+    text_field: null
+    label_field: null          # auto-detect from attack_type/intent/label candidates
+
+  optional:
+    subject_field: null
+    sender_field: null
+    sender_domain_field: null
+    receiver_field: null
+    receiver_domain_field: null
+    urls_field: null
+    attachment_field: null
+    date_field: null
+    id_field: null
+
+  text_field_override: null
+  label_field_override: null
+
+# Full label taxonomy
+labels:
+  all_labels:
+    # Attack intent
+    - credential_theft
+    - account_takeover
+    - bec
+    - fake_invoice
+    - payment_redirection
+    - brand_impersonation
+    - delivery_scam
+    - fake_hr
+    - cloud_file_share_phishing
+    - malicious_attachment
+    # Legitimate context
+    - normal_business_email
+    - legit_security_alert
+    - legit_password_reset
+    - legit_password_expiry
+    - legit_invoice
+    - legit_delivery_notice
+    - legit_hr_notice
+    - legit_bank_notification
+    - legit_it_support
+    - legit_cloud_file_share
+    - legit_urgent_business_email
+    # Neutral
+    - no_attack_or_unknown
+
+  # Map raw label strings → normalized label IDs
+  label_map:
+    # Attack labels — many possible raw forms
+    "credential theft": "credential_theft"
+    "credential_theft": "credential_theft"
+    "credentials": "credential_theft"
+    "phishing": "credential_theft"           # generic phishing → credential_theft by default
+    "account takeover": "account_takeover"
+    "account_takeover": "account_takeover"
+    "bec": "bec"
+    "business email compromise": "bec"
+    "business_email_compromise": "bec"
+    "fake invoice": "fake_invoice"
+    "fake_invoice": "fake_invoice"
+    "invoice fraud": "fake_invoice"
+    "payment redirection": "payment_redirection"
+    "payment_redirection": "payment_redirection"
+    "wire transfer fraud": "payment_redirection"
+    "brand impersonation": "brand_impersonation"
+    "brand_impersonation": "brand_impersonation"
+    "delivery scam": "delivery_scam"
+    "delivery_scam": "delivery_scam"
+    "fake hr": "fake_hr"
+    "fake_hr": "fake_hr"
+    "hr scam": "fake_hr"
+    "cloud file share phishing": "cloud_file_share_phishing"
+    "cloud_file_share_phishing": "cloud_file_share_phishing"
+    "malicious attachment": "malicious_attachment"
+    "malicious_attachment": "malicious_attachment"
+    # Legitimate labels
+    "normal business email": "normal_business_email"
+    "normal_business_email": "normal_business_email"
+    "legitimate": "normal_business_email"
+    "legit": "normal_business_email"
+    "legit security alert": "legit_security_alert"
+    "legit_security_alert": "legit_security_alert"
+    "legitimate security alert": "legit_security_alert"
+    "legit password reset": "legit_password_reset"
+    "legit_password_reset": "legit_password_reset"
+    "legit password expiry": "legit_password_expiry"
+    "legit_password_expiry": "legit_password_expiry"
+    "legit invoice": "legit_invoice"
+    "legit_invoice": "legit_invoice"
+    "legitimate invoice": "legit_invoice"
+    "legit delivery notice": "legit_delivery_notice"
+    "legit_delivery_notice": "legit_delivery_notice"
+    "legit hr notice": "legit_hr_notice"
+    "legit_hr_notice": "legit_hr_notice"
+    "legit bank notification": "legit_bank_notification"
+    "legit_bank_notification": "legit_bank_notification"
+    "legit it support": "legit_it_support"
+    "legit_it_support": "legit_it_support"
+    "legit cloud file share": "legit_cloud_file_share"
+    "legit_cloud_file_share": "legit_cloud_file_share"
+    "legit urgent business email": "legit_urgent_business_email"
+    "legit_urgent_business_email": "legit_urgent_business_email"
+    # Neutral
+    "unknown": "no_attack_or_unknown"
+    "no_attack_or_unknown": "no_attack_or_unknown"
+    "none": "no_attack_or_unknown"
+    "other": "no_attack_or_unknown"
+    "benign": "normal_business_email"
+
+  drop_unmapped: false    # false = map unmapped to no_attack_or_unknown
+  unmapped_fallback: "no_attack_or_unknown"
+
+  # Risk weights: attack classes increase risk, legit classes decrease it, neutral = 0
+  attack_risk_weights:
+    credential_theft: 0.95
+    account_takeover: 0.92
+    bec: 0.90
+    fake_invoice: 0.88
+    payment_redirection: 0.92
+    brand_impersonation: 0.85
+    delivery_scam: 0.80
+    fake_hr: 0.82
+    cloud_file_share_phishing: 0.78
+    malicious_attachment: 0.93
+    normal_business_email: 0.0
+    legit_security_alert: 0.0
+    legit_password_reset: 0.0
+    legit_password_expiry: 0.0
+    legit_invoice: 0.0
+    legit_delivery_notice: 0.0
+    legit_hr_notice: 0.0
+    legit_bank_notification: 0.0
+    legit_it_support: 0.0
+    legit_cloud_file_share: 0.0
+    legit_urgent_business_email: 0.0
+    no_attack_or_unknown: 0.0
+
+  legit_context_weights:
+    credential_theft: 0.0
+    account_takeover: 0.0
+    bec: 0.0
+    fake_invoice: 0.0
+    payment_redirection: 0.0
+    brand_impersonation: 0.0
+    delivery_scam: 0.0
+    fake_hr: 0.0
+    cloud_file_share_phishing: 0.0
+    malicious_attachment: 0.0
+    normal_business_email: 0.90
+    legit_security_alert: 0.85
+    legit_password_reset: 0.80
+    legit_password_expiry: 0.80
+    legit_invoice: 0.85
+    legit_delivery_notice: 0.85
+    legit_hr_notice: 0.85
+    legit_bank_notification: 0.88
+    legit_it_support: 0.80
+    legit_cloud_file_share: 0.78
+    legit_urgent_business_email: 0.75
+    no_attack_or_unknown: 0.10
+
+text_template:
+  use_template: true
+  fields_order:
+    - subject
+    - sender
+    - sender_domain
+    - receiver
+    - body
+    - urls
+    - attachment
+
+cleaning:
+  remove_html: true
+  normalize_whitespace: true
+  remove_control_chars: true
+  normalize_unicode: true
+  fix_hyphenation: false
+  normalize_urls: false
+  normalize_emails: false
+  normalize_ips: false
+  normalize_hashes: false
+  remove_duplicates: true
+  min_text_length: 20
+  max_text_length: null
+  language_filter: false
+  language_whitelist: ["en"]
+
+splitting:
+  test_size: 0.15
+  val_size: 0.15
+  stratify: true
+  random_state: 42
+
+training:
+  model_local_path: "R:\\modernbert_project\\models\\modernbert-base"
+  model_fallback_hub_id: "answerdotai/ModernBERT-base"
+  max_length: 1024
+  train_batch_size: 2
+  eval_batch_size: 4
+  gradient_accumulation_steps: 8
+  learning_rate: 2.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  num_epochs: 3
+  fp16: true
+  bf16: false
+  seed: 42
+  save_steps: 500
+  eval_steps: 500
+  logging_steps: 50
+  save_total_limit: 3
+  load_best_model_at_end: true
+  metric_for_best_model: "macro_f1"
+  greater_is_better: true
+  early_stopping_patience: 3
+  dataloader_num_workers: 0
+  report_to: "none"

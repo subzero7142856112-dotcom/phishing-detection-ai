@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phishing Attack Detection System</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg0:#0A0E1A;--bg1:#111827;--bg2:#1A2235;--bg3:#222D42;
+  --border:#2A3650;--border2:#3A4860;
+  --text1:#E8EDF7;--text2:#8A9BBF;--text3:#5A6A8A;
+  --blue:#4A90D9;--blue2:#2A6CB8;--blue-bg:#0D1E35;
+  --red:#E05555;--red-bg:#1F0D0D;--red-border:#4A1515;
+  --amber:#D4913A;--amber-bg:#1E1208;
+  --green:#4BA875;--green-bg:#0B1F12;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg0);color:var(--text1);min-height:100vh}
+
+/* NAV */
+.nav{background:var(--bg1);border-bottom:0.5px solid var(--border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100}
+.nav-logo{display:flex;align-items:center;gap:10px}
+.nav-logo-icon{width:32px;height:32px;background:var(--blue2);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#B5D4F4;font-size:18px}
+.nav-links{display:flex;list-style:none}
+.nav-links a{padding:0 1.2rem;font-size:13px;color:var(--text2);text-decoration:none;height:56px;display:flex;align-items:center;border-bottom:2px solid transparent;cursor:pointer}
+.nav-links a.active{color:var(--blue);border-bottom:2px solid var(--blue)}
+.nav-links a:hover{color:var(--text1)}
+.nav-avatar{width:32px;height:32px;border-radius:50%;background:var(--blue2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#B5D4F4}
+
+/* LAYOUT */
+.page{max-width:1300px;margin:0 auto;padding:2rem}
+.hero{display:grid;grid-template-columns:1fr 360px;gap:2rem;margin-bottom:2rem}
+
+/* CARD */
+.card{background:var(--bg1);border:0.5px solid var(--border);border-radius:12px;padding:1.25rem}
+
+/* INPUT AREA */
+.input-grid{display:grid;grid-template-columns:1fr 190px;gap:12px}
+.tabs{display:flex;border-bottom:0.5px solid var(--border);margin-bottom:10px}
+.tab{padding:8px 14px;font-size:13px;cursor:pointer;border-bottom:2px solid transparent;color:var(--text2);display:flex;align-items:center;gap:6px}
+.tab.active{color:var(--blue);border-bottom:2px solid var(--blue)}
+textarea{width:100%;background:var(--bg2);border:0.5px solid var(--border);border-radius:6px;padding:10px;font-size:12px;color:var(--text1);font-family:inherit;resize:vertical;min-height:210px;line-height:1.6}
+textarea:focus{outline:none;border-color:var(--blue)}
+.parsed-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;min-height:22px}
+.parsed-tag{background:var(--bg3);border-radius:4px;padding:3px 8px;font-size:11px;color:var(--text2)}
+
+/* SIDE UPLOAD */
+.upload-side{display:flex;flex-direction:column;gap:8px}
+.drop-zone{border:2px dashed var(--border2);border-radius:10px;padding:1rem 0.5rem;text-align:center;cursor:pointer;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:all 0.2s;min-height:130px}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--blue);background:var(--blue-bg)}
+.file-info{background:var(--bg2);border-radius:6px;padding:8px;font-size:11px;border:0.5px solid var(--border);display:none}
+
+/* STATUS + BUTTONS */
+.status-bar{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:0.5px solid var(--border)}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0}
+.btn-row{display:flex;align-items:center;margin-top:10px;gap:8px}
+.analyze-btn{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;margin-left:auto}
+.analyze-btn:hover{background:#5AA0E9}
+.analyze-btn:disabled{opacity:0.6;cursor:not-allowed}
+.clear-btn{background:none;border:0.5px solid var(--border);border-radius:6px;padding:8px 12px;font-size:13px;cursor:pointer;color:var(--text2)}
+
+/* RESULT PANEL */
+.gauge-wrap{display:flex;flex-direction:column;align-items:center;margin-bottom:1rem}
+.gauge-score{font-size:34px;font-weight:600;margin-top:-8px}
+.gauge-label{font-size:11px;color:var(--text2);margin-top:4px}
+.verdict-badge{display:flex;align-items:center;gap:6px;padding:6px 16px;border-radius:6px;font-size:13px;font-weight:600;margin:0 auto 1rem;width:fit-content}
+.verdict-badge.phishing{background:var(--red-bg);color:var(--red);border:0.5px solid var(--red-border)}
+.verdict-badge.suspicious{background:var(--amber-bg);color:var(--amber);border:0.5px solid #3A2510}
+.verdict-badge.legitimate{background:var(--green-bg);color:var(--green);border:0.5px solid #1A3D25}
+.conf-bar{height:4px;background:var(--bg3);border-radius:2px;margin-bottom:1rem;overflow:hidden}
+.conf-fill{height:100%;border-radius:2px;background:var(--blue);transition:width 0.5s}
+.explanation{background:var(--bg2);border-radius:8px;padding:12px;margin-bottom:1rem;border:0.5px solid var(--border)}
+.ev-dot{width:6px;height:6px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.ev-r{background:var(--red)}.ev-a{background:var(--amber)}.ev-g{background:var(--green)}
+.rec-box{background:var(--blue-bg);border-radius:8px;padding:12px;font-size:12px;color:var(--text2);display:flex;gap:8px;border:0.5px solid #1A3550}
+
+/* LAYERS */
+.layers{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:2rem}
+.layer-card{background:var(--bg1);border:0.5px solid var(--border);border-radius:10px;padding:12px 10px;text-align:center}
+.layer-dot{width:5px;height:5px;border-radius:50%;background:var(--green);display:inline-block}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:2rem}
+.stat-card{background:var(--bg2);border-radius:8px;padding:1rem;border:0.5px solid var(--border)}
+
+/* TABLE */
+.recent-card{background:var(--bg1);border:0.5px solid var(--border);border-radius:12px;padding:1.25rem}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;font-weight:500;color:var(--text2);padding:0 0 10px;border-bottom:0.5px solid var(--border)}
+td{padding:10px 0;border-bottom:0.5px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:4px;font-size:11px;font-weight:600}
+.pp{background:var(--red-bg);color:var(--red)}
+.ps{background:var(--amber-bg);color:var(--amber)}
+.pl{background:var(--green-bg);color:var(--green)}
+
+/* BAR */
+.bar-track{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden;margin-top:4px}
+.bar-fill{height:100%;border-radius:2px}
+
+/* CONTACT */
+.contact-page{max-width:600px;margin:0 auto;padding:2rem}
+
+/* ANIMATIONS */
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+footer{text-align:center;padding:2rem 0 0;font-size:12px;color:var(--text3);border-top:0.5px solid var(--border);margin-top:2rem}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo">
+    <div class="nav-logo-icon"><i class="ti ti-shield-check"></i></div>
+    <div>
+      <div style="font-size:14px;font-weight:600">Phishing Attack Detection System</div>
+      <div style="font-size:11px;color:var(--text2)">AI-Powered Email Threat Analysis</div>
+    </div>
+  </div>
+  <ul class="nav-links">
+    <li><a class="active" onclick="showPage('home')">Home</a></li>
+    <li><a onclick="showPage('contact')">Contact</a></li>
+  </ul>
+  <div style="display:flex;align-items:center;gap:10px">
+    <div class="nav-avatar">MA</div>
+    <div>
+      <div style="font-size:13px;font-weight:600">Dr. Mohammad Al-hammouri</div>
+      <div style="font-size:11px;color:var(--text2)">Supervisor</div>
+    </div>
+  </div>
+</nav>
+
+<!-- HOME PAGE -->
+<div id="page-home">
+<div class="page">
+
+  <!-- HERO -->
+  <div class="hero">
+
+    <!-- LEFT: Input -->
+    <div>
+      <h1 style="font-size:26px;font-weight:600;line-height:1.3;margin-bottom:8px">AI-Powered Phishing Email Detection</h1>
+      <p style="font-size:14px;color:var(--text2);margin-bottom:1.5rem;line-height:1.6">Advanced machine learning models analyze email content, links, and patterns to identify phishing threats in real-time.</p>
+
+      <div class="card">
+        <!-- Input Grid: Textarea + Side Upload -->
+        <div class="input-grid">
+
+          <!-- Left: Paste -->
+          <div>
+            <div class="tabs">
+              <div class="tab active" onclick="switchTab('paste')"><i class="ti ti-clipboard-text"></i> Paste Email</div>
+              <div class="tab" onclick="switchTab('upload')"><i class="ti ti-upload"></i> Upload File</div>
+            </div>
+
+            <!-- Paste Tab -->
+            <div id="tab-paste">
+              <div style="font-size:12px;color:var(--text2);margin-bottom:6px">Paste the full email — headers, subject, body, everything:</div>
+              <textarea id="inp-body" placeholder="Paste the complete email here...
+
+Example:
+From: Security Alert &lt;security@account-verify.com&gt;
+Subject: Urgent: Verify your account immediately
+
+Dear User,
+We detected unusual activity on your account..."></textarea>
+              <div class="parsed-tags" id="parsed-tags"></div>
+            </div>
+
+            <!-- Upload Tab -->
+            <div id="tab-upload" style="display:none">
+              <div style="font-size:12px;color:var(--text2);margin-bottom:6px">Or use the panel on the right to upload a file.</div>
+              <div style="background:var(--bg2);border-radius:8px;padding:2rem;text-align:center;color:var(--text2);font-size:13px">
+                <i class="ti ti-arrow-right" style="font-size:20px;margin-bottom:8px;display:block"></i>
+                Drag & drop or click the upload panel →
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Upload Panel -->
+          <div class="upload-side">
+            <div style="font-size:12px;color:var(--text2);font-weight:500">Upload File</div>
+            <div class="drop-zone" id="drop-zone"
+              ondragover="event.preventDefault();this.classList.add('drag-over')"
+              ondragleave="this.classList.remove('drag-over')"
+              ondrop="handleDrop(event)"
+              onclick="document.getElementById('file-input').click()">
+              <i class="ti ti-file-upload" style="font-size:32px;color:var(--text3);margin-bottom:8px"></i>
+              <div style="font-size:12px;font-weight:600;margin-bottom:4px">Drop here</div>
+              <div style="font-size:10px;color:var(--text2)">.eml &nbsp; .txt &nbsp; .msg</div>
+            </div>
+            <input type="file" id="file-input" accept=".eml,.txt,.msg" style="display:none" onchange="handleFileInput(event)">
+            <div class="file-info" id="file-info">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+                <i class="ti ti-file-text" style="color:var(--blue)"></i>
+                <span id="file-name" style="font-weight:600;font-size:11px;word-break:break-all"></span>
+              </div>
+              <div style="color:var(--text2);font-size:10px" id="file-size"></div>
+              <button onclick="clearFile()" style="margin-top:6px;background:none;border:0.5px solid var(--border);border-radius:4px;color:var(--text2);cursor:pointer;font-size:11px;padding:3px 8px;width:100%">Clear file</button>
+            </div>
+          </div>
+
+        </div><!-- end input-grid -->
+
+        <!-- Status + Buttons -->
+        <div class="status-bar">
+          <div class="sdot"></div>
+          <div>
+            <div style="font-size:12px;font-weight:600">Detection engine ready</div>
+            <div style="font-size:11px;color:var(--text2)">All systems operational</div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="clear-btn" onclick="clearAll()"><i class="ti ti-trash"></i></button>
+          <button class="analyze-btn" id="analyze-btn" onclick="analyzeEmail()">
+            <i class="ti ti-search"></i> Analyze Email
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Result Panel -->
+    <div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+          <span style="font-size:14px;font-weight:600">Analysis Result</span>
+          <span style="font-size:11px;color:var(--text2)" id="scan-time">Waiting for analysis...</span>
+        </div>
+
+        <div class="gauge-wrap">
+          <svg width="160" height="90" viewBox="0 0 160 90" fill="none">
+            <path d="M15 80 A65 65 0 0 1 145 80" stroke="#1A2235" stroke-width="12" stroke-linecap="round"/>
+            <path id="gauge-arc" d="M15 80 A65 65 0 0 1 145 80" stroke="#3A4860" stroke-width="12" stroke-linecap="round" stroke-dasharray="204" stroke-dashoffset="204"/>
+          </svg>
+          <div class="gauge-score" id="gauge-score" style="color:var(--text3)">--</div>
+          <div class="gauge-label">Phishing Risk Score</div>
+        </div>
+
+        <div class="verdict-badge legitimate" id="verdict-badge" style="background:var(--bg2);color:var(--text2);border-color:var(--border)">
+          <i class="ti ti-hourglass"></i><span id="verdict-text">Awaiting analysis</span>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px;color:var(--text2)">
+          <span>Confidence</span><span style="font-weight:600;color:var(--text1)" id="conf-val">--%</span>
+        </div>
+        <div class="conf-bar"><div class="conf-fill" id="conf-fill" style="width:0%"></div></div>
+
+        <div class="explanation">
+          <div style="font-size:12px;font-weight:600;margin-bottom:8px">Explanation</div>
+          <div style="font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:8px" id="exp-text">Paste an email and click Analyze to see results.</div>
+          <div id="evidence-list"></div>
+        </div>
+
+        <div class="rec-box">
+          <i class="ti ti-shield" style="font-size:16px;color:var(--blue);flex-shrink:0;margin-top:1px"></i>
+          <span id="rec-text" style="font-size:12px"><strong style="color:var(--text1)">Recommendation:</strong> Paste an email and analyze it to get a recommendation.</span>
+        </div>
+
+        <!-- Sandbox Button — shows only for suspicious emails -->
+        <div id="sandbox-section" style="display:none;margin-top:10px">
+          <button id="sandbox-btn" onclick="openSandbox()"
+            style="width:100%;background:var(--amber-bg);border:1px solid #3A2510;border-radius:8px;padding:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:600;color:var(--amber);transition:all 0.2s">
+            <i class="ti ti-flask" style="font-size:16px"></i>
+            Open in Safe Sandbox
+          </button>
+          <div style="font-size:10px;color:var(--text3);text-align:center;margin-top:4px">
+            Opens email safely in Windows Sandbox — isolated from your system
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end hero -->
+
+  <!-- LAYERS -->
+  <div class="layers">
+    <div class="layer-card">
+      <div style="font-size:22px;color:var(--blue);margin-bottom:6px"><i class="ti ti-world"></i></div>
+      <div style="font-size:11px;font-weight:600;margin-bottom:4px">URL Intelligence</div>
+      <div style="font-size:10px;color:var(--text2);margin-bottom:6px;line-height:1.4">Analyzes links for threats using real-time reputation and pattern analysis.</div>
+      <div style="font-size:10px;color:var(--green);display:flex;align-items:center;justify-content:center;gap:3px"><span class="layer-dot"></span> Active</div>
+    </div>
+    <div class="layer-card">
+      <div style="font-size:22px;color:var(--blue);margin-bottom:6px"><i class="ti ti-user-check"></i></div>
+      <div style="font-size:11px;font-weight:600;margin-bottom:4px">Sender Analysis</div>
+      <div style="font-size:10px;color:var(--text2);margin-bottom:6px;line-height:1.4">Validates sender identity, domain reputation, and authentication.</div>
+      <div style="font-size:10px;color:var(--green);display:flex;align-items:center;justify-content:center;gap:3px"><span class="layer-dot"></span> Active</div>
+    </div>
+    <div class="layer-card">
+      <div style="font-size:22px;color:var(--blue);margin-bottom:6px"><i class="ti ti-shield-off"></i></div>
+      <div style="font-size:11px;font-weight:600;margin-bottom:4px">Blacklist / Reputation</div>
+      <div style="font-size:10px;color:var(--text2);margin-bottom:6px;line-height:1.4">Checks against 175k+ threat intelligence sources and blacklists.</div>
+      <div style="font-size:10px;color:var(--green);display:flex;align-items:center;justify-content:center;gap:3px"><span class="layer-dot"></span> Active</div>
+    </div>
+    <div class="layer-card">
+      <div style="font-size:22px;color:var(--blue);margin-bottom:6px"><i class="ti ti-bell"></i></div>
+      <div style="font-size:11px;font-weight:600;margin-bottom:4px">Rule Signals</div>
+      <div style="font-size:10px;color:var(--text2);margin-bottom:6px;line-height:1.4">Applies behavioral rules and heuristic signals to detect phishing.</div>
+      <div style="font-size:10px;color:var(--green);display:flex;align-items:center;justify-content:center;gap:3px"><span class="layer-dot"></span> Active</div>
+    </div>
+    <div class="layer-card">
+      <div style="font-size:22px;color:var(--blue);margin-bottom:6px"><i class="ti ti-brain"></i></div>
+      <div style="font-size:11px;font-weight:600;margin-bottom:4px">Explainable AI</div>
+      <div style="font-size:10px;color:var(--text2);margin-bottom:6px;line-height:1.4">Provides AI-driven explanations for full transparency.</div>
+      <div style="font-size:10px;color:var(--green);display:flex;align-items:center;justify-content:center;gap:3px"><span class="layer-dot"></span> Active</div>
+    </div>
+  </div>
+
+  <!-- STATS + TABLE -->
+  <div style="display:grid;grid-template-columns:1fr 380px;gap:1.5rem">
+    <div>
+      <div class="stats">
+        <div class="stat-card"><div style="font-size:26px;font-weight:600;margin-bottom:2px" id="stat-total">0</div><div style="font-size:12px;color:var(--text2)">Total Emails Scanned</div></div>
+        <div class="stat-card"><div style="font-size:26px;font-weight:600;margin-bottom:2px;color:var(--red)" id="stat-threats">0</div><div style="font-size:12px;color:var(--text2)">Threats Detected</div></div>
+        <div class="stat-card"><div style="font-size:26px;font-weight:600;margin-bottom:2px;color:var(--green)" id="stat-safe">0</div><div style="font-size:12px;color:var(--text2)">Safe Emails</div></div>
+        <div class="stat-card"><div style="font-size:26px;font-weight:600;margin-bottom:2px" id="stat-acc">--%</div><div style="font-size:12px;color:var(--text2)">Session Accuracy</div></div>
+      </div>
+
+      <div class="recent-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+          <span style="font-size:14px;font-weight:600">Recent Scans</span>
+        </div>
+        <table>
+          <thead><tr><th>Time</th><th>Subject</th><th>Sender</th><th>Verdict</th><th>Score</th></tr></thead>
+          <tbody id="recent-tbody">
+            <tr><td colspan="5" style="text-align:center;color:var(--text3);font-size:12px;padding:1rem 0">No scans yet — analyze an email to see results here</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Expert Breakdown -->
+    <div class="card" style="height:fit-content">
+      <div style="font-size:13px;font-weight:600;margin-bottom:1rem">Expert Model Breakdown</div>
+      <div style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:4px"><span>Binary Expert</span><span id="bar-binary" style="font-weight:600">--</span></div>
+        <div class="bar-track"><div class="bar-fill" id="fill-binary" style="width:0%;background:var(--red)"></div></div>
+      </div>
+      <div style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:4px"><span>Cyber Context</span><span id="bar-cyber" style="font-weight:600">--</span></div>
+        <div class="bar-track"><div class="bar-fill" id="fill-cyber" style="width:0%;background:var(--amber)"></div></div>
+      </div>
+      <div style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:4px"><span>Intent Context</span><span id="bar-intent" style="font-weight:600;font-size:11px">--</span></div>
+        <div class="bar-track"><div class="bar-fill" id="fill-intent" style="width:0%;background:var(--red)"></div></div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:4px"><span>Fusion Score</span><span id="bar-fusion" style="font-weight:600;color:var(--blue)">--</span></div>
+        <div class="bar-track"><div class="bar-fill" id="fill-fusion" style="width:0%;background:var(--blue)"></div></div>
+      </div>
+
+      <div style="border-top:0.5px solid var(--border);margin-top:1rem;padding-top:1rem">
+        <div style="font-size:13px;font-weight:600;margin-bottom:10px">Analyzer Status</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <div style="background:var(--bg2);border-radius:6px;padding:8px;font-size:11px;border:0.5px solid var(--border)"><div style="font-weight:600;margin-bottom:2px">URL Analyzer</div><div style="color:var(--green)">● Active</div></div>
+          <div style="background:var(--bg2);border-radius:6px;padding:8px;font-size:11px;border:0.5px solid var(--border)"><div style="font-weight:600;margin-bottom:2px">Header Analyzer</div><div style="color:var(--green)">● Active</div></div>
+          <div style="background:var(--bg2);border-radius:6px;padding:8px;font-size:11px;border:0.5px solid var(--border)"><div style="font-weight:600;margin-bottom:2px">Blacklist</div><div style="color:var(--green)">● 175k entries</div></div>
+          <div style="background:var(--bg2);border-radius:6px;padding:8px;font-size:11px;border:0.5px solid var(--border)"><div style="font-weight:600;margin-bottom:2px">Typosquat</div><div style="color:var(--green)">● Active</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Phishing Attack Detection System &nbsp;•&nbsp; Built with AI & ML &nbsp;•&nbsp; Secure. Intelligent. Reliable.</footer>
+</div>
+</div><!-- end page-home -->
+
+<!-- CONTACT PAGE -->
+<div id="page-contact" style="display:none">
+  <div class="contact-page">
+    <h2 style="font-size:22px;font-weight:600;margin-bottom:8px">Contact</h2>
+    <p style="font-size:14px;color:var(--text2);margin-bottom:2rem;line-height:1.6">This system was developed as part of an AI research project in phishing detection using ModernBERT multi-expert models.</p>
+
+    <div class="card" style="margin-bottom:1rem">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:1.25rem;padding-bottom:1.25rem;border-bottom:0.5px solid var(--border)">
+        <div style="width:48px;height:48px;border-radius:50%;background:var(--blue2);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:#B5D4F4;flex-shrink:0">MA</div>
+        <div>
+          <div style="font-size:15px;font-weight:600">Dr. Mohammad Al-hammouri</div>
+          <div style="font-size:12px;color:var(--text2)">Supervisor — AI Phishing Detection Research</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;gap:10px;font-size:13px">
+          <i class="ti ti-mail" style="color:var(--blue);font-size:18px;width:20px"></i>
+          <span style="color:var(--text2)">Email:</span><span>m.alhammouri@university.edu</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:13px">
+          <i class="ti ti-building-university" style="color:var(--blue);font-size:18px;width:20px"></i>
+          <span style="color:var(--text2)">Institution:</span><span>Department of Computer Science</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:13px">
+          <i class="ti ti-cpu" style="color:var(--blue);font-size:18px;width:20px"></i>
+          <span style="color:var(--text2)">System:</span><span>ModernBERT Multi-Expert Phishing Detection</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:13px;font-weight:600;margin-bottom:1rem">System Performance</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
+        <div style="background:var(--bg2);border-radius:8px;padding:12px;border:0.5px solid var(--border)"><div style="color:var(--text2);margin-bottom:4px">Binary Expert F1</div><div style="font-size:20px;font-weight:600;color:var(--green)">99.03%</div></div>
+        <div style="background:var(--bg2);border-radius:8px;padding:12px;border:0.5px solid var(--border)"><div style="color:var(--text2);margin-bottom:4px">Cyber Context F1</div><div style="font-size:20px;font-weight:600;color:var(--green)">97.87%</div></div>
+        <div style="background:var(--bg2);border-radius:8px;padding:12px;border:0.5px solid var(--border)"><div style="color:var(--text2);margin-bottom:4px">Intent Context F1</div><div style="font-size:20px;font-weight:600;color:var(--green)">96.65%</div></div>
+        <div style="background:var(--bg2);border-radius:8px;padding:12px;border:0.5px solid var(--border)"><div style="color:var(--text2);margin-bottom:4px">Fusion Accuracy</div><div style="font-size:20px;font-weight:600;color:var(--green)">95.7%</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+const API_URL = 'http://localhost:8000';
+let sessionStats = {total:0, threats:0, safe:0};
+
+// ============================================================
+// PAGE NAVIGATION
+// ============================================================
+function showPage(page){
+  document.getElementById('page-home').style.display = page==='home' ? '' : 'none';
+  document.getElementById('page-contact').style.display = page==='contact' ? '' : 'none';
+  document.querySelectorAll('.nav-links a').forEach((a,i)=>{
+    a.classList.toggle('active', (page==='home'&&i===0)||(page==='contact'&&i===1));
+  });
+}
+
+// ============================================================
+// TABS
+// ============================================================
+function switchTab(tab){
+  document.getElementById('tab-paste').style.display = tab==='paste' ? '' : 'none';
+  document.getElementById('tab-upload').style.display = tab==='upload' ? '' : 'none';
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    t.classList.toggle('active', (tab==='paste'&&i===0)||(tab==='upload'&&i===1));
+  });
+}
+
+// ============================================================
+// EMAIL PARSER
+// ============================================================
+function parseEmail(raw){
+  const lines = raw.split(/\r?\n/);
+  let from='', subject='', body='', inBody=false;
+
+  // URL patterns — يكتشف https و http وأيضاً www
+  const urlRegex = /https?:\/\/[^\s<>"'\)\]]+|www\.[a-zA-Z0-9\-]+\.[a-zA-Z]{2,}[^\s<>"'\)\]]*/g;
+
+  for(let i=0; i<lines.length; i++){
+    const l = lines[i];
+    if(!inBody){
+      if(/^from:/i.test(l)) from = l.replace(/^from:/i,'').trim();
+      else if(/^subject:/i.test(l)) subject = l.replace(/^subject:/i,'').trim();
+      else if(l.trim()==='') inBody = true;
+    } else {
+      body += l + '\n';
+    }
+  }
+
+  // ابحث عن URLs في كامل النص — مش بس الـ body
+  const allUrls = [...raw.matchAll(urlRegex)].map(m=>m[0].replace(/[.,;:!?]+$/, ''));
+  // أزل duplicates
+  const urls = [...new Set(allUrls)];
+
+  return {from, subject, body: body.trim()||raw, urls};
+}
+
+function showParsedTags(from, subject, urls){
+  const tags = document.getElementById('parsed-tags');
+  tags.innerHTML = '';
+  if(from) tags.innerHTML += '<span class="parsed-tag">From: '+from.substring(0,35)+'</span>';
+  if(subject) tags.innerHTML += '<span class="parsed-tag">Subject: '+subject.substring(0,35)+'</span>';
+  if(urls.length>0) tags.innerHTML += '<span class="parsed-tag">'+urls.length+' URL(s) found</span>';
+}
+
+// ============================================================
+// FILE HANDLING
+// ============================================================
+function handleDrop(e){
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if(file) loadFile(file);
+}
+
+function handleFileInput(e){
+  const file = e.target.files[0];
+  if(file) loadFile(file);
+}
+
+function loadFile(file){
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const content = e.target.result;
+    document.getElementById('inp-body').value = content;
+    // Show file info
+    document.getElementById('file-info').style.display = 'block';
+    document.getElementById('file-name').textContent = file.name;
+    document.getElementById('file-size').textContent = Math.round(file.size/1024) + ' KB';
+    // Parse and show tags
+    const parsed = parseEmail(content);
+    showParsedTags(parsed.from, parsed.subject, parsed.urls);
+    // Switch to paste tab to show content
+    switchTab('paste');
+  };
+  reader.readAsText(file);
+}
+
+function clearFile(){
+  document.getElementById('file-input').value = '';
+  document.getElementById('file-info').style.display = 'none';
+}
+
+function clearAll(){
+  document.getElementById('inp-body').value = '';
+  document.getElementById('parsed-tags').innerHTML = '';
+  clearFile();
+}
+
+// ============================================================
+// ANALYZE
+// ============================================================
+function setLoading(loading){
+  const btn = document.getElementById('analyze-btn');
+  btn.disabled = loading;
+  btn.innerHTML = loading
+    ? '<i class="ti ti-loader" style="animation:spin 1s linear infinite"></i> Analyzing...'
+    : '<i class="ti ti-search"></i> Analyze Email';
+}
+
+function updateUI(data){
+  const colors = {phishing:'#E05555', suspicious:'#D4913A', legitimate:'#4BA875'};
+  const icons  = {phishing:'ti-alert-circle', suspicious:'ti-alert-triangle', legitimate:'ti-check'};
+  const verdict = data.verdict;
+  const score   = data.risk_pct;
+  const conf    = Math.round(data.confidence * 100);
+
+  // Gauge
+  document.getElementById('gauge-score').textContent = score;
+  document.getElementById('gauge-score').style.color = colors[verdict];
+  const arc = document.getElementById('gauge-arc');
+  arc.setAttribute('stroke-dashoffset', 204 - (score/100)*204);
+  arc.setAttribute('stroke', colors[verdict]);
+
+  // Verdict badge
+  const vb = document.getElementById('verdict-badge');
+  vb.className = 'verdict-badge ' + verdict;
+  vb.innerHTML = '<i class="ti '+icons[verdict]+'"></i><span>'+verdict.charAt(0).toUpperCase()+verdict.slice(1)+'</span>';
+
+  // Confidence
+  document.getElementById('conf-val').textContent = conf + '%';
+  // Show sandbox button only for suspicious emails WITH urls
+  const hasUrls = (window.parsed_urls && window.parsed_urls.length > 0);
+  document.getElementById('sandbox-section').style.display = (verdict === 'suspicious' && hasUrls) ? '' : 'none';
+  document.getElementById('conf-fill').style.width = conf + '%';
+
+  // Explanation + evidence
+  const dotMap = {phishing:'ev-r', suspicious:'ev-a', legitimate:'ev-g'};
+  document.getElementById('exp-text').textContent = data.evidence.length>0 ? data.evidence[0] : 'Analysis complete.';
+  document.getElementById('evidence-list').innerHTML = data.evidence.slice(1,5).map(e=>
+    '<div style="display:flex;align-items:flex-start;gap:6px;font-size:12px;color:var(--text2);margin-bottom:5px"><div class="ev-dot '+dotMap[verdict]+'" style="margin-top:5px;flex-shrink:0"></div><span>'+e+'</span></div>'
+  ).join('');
+
+  // Recommendation
+  document.getElementById('rec-text').innerHTML =
+    '<strong style="color:var(--text1)">Recommendation:</strong> ' + data.recommendation;
+
+  // Expert bars
+  const binaryPct = Math.round(data.binary_score * 100);
+  document.getElementById('bar-binary').textContent = binaryPct + '%';
+  document.getElementById('bar-binary').style.color = binaryPct>70?'var(--red)':binaryPct>40?'var(--amber)':'var(--green)';
+  document.getElementById('fill-binary').style.width = binaryPct + '%';
+
+  const cyberPct = Math.round(data.cyber_score * 100);
+  document.getElementById('bar-cyber').textContent = cyberPct + '%';
+  document.getElementById('fill-cyber').style.width = cyberPct + '%';
+
+  document.getElementById('bar-intent').textContent = data.intent_label.replace(/_/g,' ');
+  document.getElementById('fill-intent').style.width = (data.fusion_score*100) + '%';
+
+  document.getElementById('bar-fusion').textContent = data.fusion_score.toFixed(3);
+  document.getElementById('fill-fusion').style.width = Math.round(data.fusion_score*100) + '%';
+
+  // Scan time
+  const now = new Date();
+  document.getElementById('scan-time').textContent =
+    'Scanned: ' + now.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) +
+    ', ' + now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+
+  // Stats
+  sessionStats.total++;
+  if(verdict==='phishing'||verdict==='suspicious') sessionStats.threats++;
+  else sessionStats.safe++;
+  document.getElementById('stat-total').textContent = sessionStats.total;
+  document.getElementById('stat-threats').textContent = sessionStats.threats;
+  document.getElementById('stat-safe').textContent = sessionStats.safe;
+  const acc = sessionStats.total>0 ? Math.round((sessionStats.safe/sessionStats.total)*100) : '--';
+  document.getElementById('stat-acc').textContent = sessionStats.total>0 ? acc+'%' : '--%';
+
+  // Recent scans table
+  const vc = {phishing:'pp', suspicious:'ps', legitimate:'pl'};
+  const sc = {phishing:'var(--red)', suspicious:'var(--amber)', legitimate:'var(--green)'};
+  const raw = document.getElementById('inp-body').value;
+  const parsed = parseEmail(raw);
+  const sender = parsed.from || 'unknown';
+  const subj   = parsed.subject || raw.substring(0,40) || '(no subject)';
+  const tbody = document.getElementById('recent-tbody');
+  // Remove empty row if present
+  const emptyRow = tbody.querySelector('td[colspan]');
+  if(emptyRow) emptyRow.parentElement.remove();
+  const row = document.createElement('tr');
+  row.innerHTML =
+    '<td style="color:var(--text2);font-size:12px">'+now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})+'</td>'+
+    '<td>'+subj.substring(0,30)+'</td>'+
+    '<td style="color:var(--text2);font-size:12px">'+sender.substring(0,30)+'</td>'+
+    '<td><span class="pill '+vc[verdict]+'"><i class="ti '+icons[verdict]+'" style="font-size:11px"></i> '+
+    verdict.charAt(0).toUpperCase()+verdict.slice(1)+'</span></td>'+
+    '<td style="font-weight:600;color:'+sc[verdict]+'">'+score+'/100</td>';
+  tbody.insertBefore(row, tbody.firstChild);
+}
+
+async function openSandbox(){
+  const raw = document.getElementById('inp-body').value.trim();
+  if(!raw){ alert('No email to analyze.'); return; }
+  const parsed = parseEmail(raw);
+  const urls = parsed.urls || [];
+  const btn = document.getElementById('sandbox-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="ti ti-loader" style="animation:spin 1s linear infinite"></i> Launching Sandbox...';
+  try{
+    const resp = await fetch(API_URL + '/open_sandbox', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ email_text: raw, urls: urls })
+    });
+    const data = await resp.json();
+    if(data.status === 'launched'){
+      btn.innerHTML = '<i class="ti ti-check"></i> Sandbox Launched!';
+      btn.style.background = 'var(--green-bg)';
+      btn.style.color = 'var(--green)';
+      btn.style.borderColor = '#1A3D25';
+      setTimeout(()=>{
+        btn.innerHTML = '<i class="ti ti-flask"></i> Open in Safe Sandbox';
+        btn.style.background = 'var(--amber-bg)';
+        btn.style.color = 'var(--amber)';
+        btn.style.borderColor = '#3A2510';
+        btn.disabled = false;
+      }, 3000);
+    } else {
+      alert('Sandbox Error: ' + data.message);
+      btn.disabled = false;
+      btn.innerHTML = '<i class="ti ti-flask"></i> Open in Safe Sandbox';
+    }
+  } catch(err){
+    alert('Could not connect to API: ' + err.message);
+    btn.disabled = false;
+    btn.innerHTML = '<i class="ti ti-flask"></i> Open in Safe Sandbox';
+  }
+}
+
+async function analyzeEmail(){
+  const raw = document.getElementById('inp-body').value.trim();
+  if(!raw){
+    alert('Please paste an email or upload a file first.');
+    return;
+  }
+  const parsed = parseEmail(raw);
+  window.parsed_urls = parsed.urls || [];
+  showParsedTags(parsed.from, parsed.subject, parsed.urls);
+  setLoading(true);
+  try{
+    const resp = await fetch(API_URL + '/analyze', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        body:      parsed.body || raw,
+        subject:   parsed.subject || '',
+        from_addr: parsed.from || '',
+      })
+    });
+    if(!resp.ok){
+      const err = await resp.json();
+      throw new Error(err.detail || 'API error '+resp.status);
+    }
+    const data = await resp.json();
+    updateUI(data);
+  } catch(err){
+    alert('Connection error: ' + err.message + '\n\nMake sure api.py is running:\n  python api.py');
+  } finally{
+    setLoading(false);
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+# ==============================================================
+# paths.yaml — Global path configuration
+# ==============================================================
+
+# Base model paths
+base_model:
+  local_path: "R:\\modernbert_project\\models\\modernbert-base"
+  fallback_hub_id: "answerdotai/ModernBERT-base"
+  cache_dir: null  # null = use HuggingFace default cache
+
+# Artifact directories
+artifacts:
+  checkpoints_dir: "artifacts/checkpoints"
+  expert_models_dir: "artifacts/expert_models"
+  collected_experts_dir: "artifacts/expert_models_collected"
+  fusion_dir: "artifacts/fusion"
+  exported_packages_dir: "artifacts/exported_packages"
+
+# Data directories
+data:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  rejected_dir: "data/rejected"
+  splits_dir: "data/splits"
+  fusion_dir: "data/fusion"
+  reports_dir: "data/reports"
+
+# Sample files
+samples:
+  test_email: "samples/test_email.txt"
+  batch_emails: "samples/batch_emails.csv"

@@ -1,0 +1,31 @@
+# ==============================================================
+# intent_context_schema.yaml — Example schema for intent context dataset
+# ==============================================================
+
+example_datasets:
+
+  # Example 1: CSV with attack_type column
+  example_attack_type_column:
+    file: "data/raw/phishing_intents.csv"
+    format: "csv"
+    text_field_override: "email_body"
+    label_field_override: "attack_type"
+
+  # Example 2: Mixed legitimate + attack dataset
+  example_mixed_dataset:
+    file: "data/raw/full_email_dataset.csv"
+    format: "csv"
+    text_field_override: "body"
+    label_field_override: "category"    # values like "Credential Theft", "Normal Business Email", etc.
+
+  # Example 3: Separate phishing_type and email_type columns
+  # In this case the schema resolver tries attack_type candidates first,
+  # then falls back to label candidates.
+  example_two_column_source:
+    file: "data/raw/emails.jsonl"
+    format: "jsonl"
+    text_field_override: "message"
+    label_field_override: "intent"
+
+# The label_map in expert_intent_context.yaml handles normalization.
+# Unmapped labels → no_attack_or_unknown (unless drop_unmapped: true).

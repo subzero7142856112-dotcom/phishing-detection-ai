@@ -1,0 +1,29 @@
+{
+  "feature_cols": [
+    "valid_email_format",
+    "role_username_flag",
+    "username_many_digits_flag",
+    "suspicious_tld_v2",
+    "free_provider_v2",
+    "ip_domain_flag",
+    "domain_has_punycode",
+    "many_subdomains_flag",
+    "high_domain_entropy_flag",
+    "domain_entropy_v2",
+    "domain_contains_brand",
+    "domain_brand_mimic_score",
+    "brand_domain_mismatch",
+    "brand_on_free_provider",
+    "has_any_suspicious_keyword"
+  ],
+  "model_type": "XGBClassifier",
+  "threshold": 0.5,
+  "scale_pos_weight": 0.1273,
+  "metrics": {
+    "accuracy": 0.6114,
+    "f1_macro": 0.5216,
+    "roc_auc": 0.7747,
+    "precision": 0.9563,
+    "recall": 0.5888
+  }
+}

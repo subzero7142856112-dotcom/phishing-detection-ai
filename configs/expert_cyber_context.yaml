@@ -1,0 +1,147 @@
+# ==============================================================
+# expert_cyber_context.yaml — Cybersecurity Context Expert config
+# ==============================================================
+
+expert:
+  name: "cyber_context"
+  task_type: "multilabel"
+  description: "Multi-label classifier: cybersecurity signals and social engineering indicators"
+
+paths:
+  raw_data: "data/raw"
+  processed_data: "data/processed/cyber_context"
+  rejected_data: "data/rejected/cyber_context"
+  splits_dir: "data/splits/cyber_context"
+  reports_dir: "data/reports/cyber_context"
+  checkpoint_dir: "artifacts/checkpoints/cyber_context"
+  output_model_dir: "artifacts/expert_models/cyber_context"
+
+dataset_schema:
+  required:
+    text_field: null
+    # For multilabel, labels are expected as separate columns OR a multi-hot string column
+    # If your dataset has one column with comma-separated labels, set label_list_column
+    # If your dataset has one binary column per label, those are auto-detected via label_columns list
+    label_mode: "columns"   # "columns" | "list_column" | "json_column"
+    label_list_column: null  # e.g. "cyber_labels" → "urgency,fear,credential_theft"
+    label_json_column: null  # e.g. "labels_json" → ["urgency","fear"]
+
+  optional:
+    subject_field: null
+    sender_field: null
+    sender_domain_field: null
+    receiver_field: null
+    receiver_domain_field: null
+    urls_field: null
+    attachment_field: null
+    date_field: null
+    id_field: null
+
+  text_field_override: null
+  label_field_override: null
+
+# The 12 cybersecurity context labels
+labels:
+  all_labels:
+    - urgency
+    - fear
+    - authority_pressure
+    - trust_building
+    - generic_greeting
+    - call_to_action
+    - confidentiality_pressure
+    - credential_theft
+    - bec
+    - brand_impersonation
+    - sender_spoofing
+    - email_security_language
+
+  # Per-label thresholds for active/inactive decision
+  thresholds:
+    urgency: 0.5
+    fear: 0.5
+    authority_pressure: 0.5
+    trust_building: 0.5
+    generic_greeting: 0.5
+    call_to_action: 0.5
+    confidentiality_pressure: 0.5
+    credential_theft: 0.5
+    bec: 0.5
+    brand_impersonation: 0.5
+    sender_spoofing: 0.5
+    email_security_language: 0.5
+
+  # Score weighting for cyber_context_score aggregation
+  score_weights:
+    urgency: 1.0
+    fear: 1.0
+    authority_pressure: 1.0
+    trust_building: 0.5
+    generic_greeting: 0.5
+    call_to_action: 0.8
+    confidentiality_pressure: 0.8
+    credential_theft: 1.5
+    bec: 1.5
+    brand_impersonation: 1.2
+    sender_spoofing: 1.2
+    email_security_language: 0.7
+
+text_template:
+  use_template: true
+  fields_order:
+    - subject
+    - sender
+    - sender_domain
+    - receiver
+    - body
+    - urls
+    - attachment
+
+cleaning:
+  remove_html: true
+  normalize_whitespace: true
+  remove_control_chars: true
+  normalize_unicode: true
+  fix_hyphenation: false
+  normalize_urls: false
+  normalize_emails: false
+  normalize_ips: false
+  normalize_hashes: false
+  remove_duplicates: true
+  min_text_length: 20
+  max_text_length: null
+  language_filter: false
+  language_whitelist: ["en"]
+
+splitting:
+  test_size: 0.15
+  val_size: 0.15
+  stratify: false     # stratify not straightforward for multilabel
+  random_state: 42
+
+training:
+  model_local_path: "R:\\modernbert_project\\models\\modernbert-base"
+  model_fallback_hub_id: "answerdotai/ModernBERT-base"
+  max_length: 1024
+  train_batch_size: 2
+  eval_batch_size: 4
+  gradient_accumulation_steps: 8
+  learning_rate: 2.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  num_epochs: 3
+  fp16: true
+  bf16: false
+  seed: 42
+  eval_strategy: "epoch"
+  save_strategy: "epoch"
+  logging_steps: 100
+  save_total_limit: 3
+  load_best_model_at_end: true
+  metric_for_best_model: "micro_f1"
+  greater_is_better: true
+  early_stopping_patience: 3
+  dataloader_num_workers: 0
+  report_to: "none"
+  loss_function: "bce_with_logits"   # Required: do NOT change
+  pos_weight: null                    # null = no class weighting; list of 12 floats to override
